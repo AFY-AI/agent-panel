@@ -14,7 +14,7 @@ export function Login({ onLogin }: { onLogin: (token: string) => Promise<boolean
         }}
       >
         <h2>Agent Panel</h2>
-        <p>Введи токен из AGENT_PANEL_TOKEN (или временный токен из консоли сервера).</p>
+        <p>Введи свой токен доступа из .env (или временный токен из консоли сервера).</p>
         <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="токен" autoFocus />
         <button type="submit">Войти</button>
         {error && <p className="error">{error}</p>}
