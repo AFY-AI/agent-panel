@@ -16,7 +16,7 @@ export function TerminalCard(props: {
   onFocus: () => void;
   onClose: () => void;
   z: number;
-  children: (size: { w: number; h: number }) => ReactNode;
+  children: ReactNode;
 }) {
   const { rect, zoom } = props;
   const drag = useRef<{ mode: "move" | "resize"; sx: number; sy: number; start: CardRect } | null>(null);
@@ -57,7 +57,7 @@ export function TerminalCard(props: {
         </button>
       </div>
       <div className="term-card-body">
-        {compact ? <div className="compact">{props.title}</div> : props.children({ w: rect.w, h: rect.h })}
+        {compact ? <div className="compact">{props.title}</div> : props.children}
       </div>
       <div className="term-card-resize" onPointerDown={begin("resize")} onPointerMove={move} onPointerUp={end} />
     </div>

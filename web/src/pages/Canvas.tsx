@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type SessionInfo } from "../api";
 import { TerminalCard, type CardRect } from "../components/TerminalCard";
 import { Terminal } from "../components/Terminal";
+import { useIsMobile } from "../useIsMobile";
 
 const LAYOUT_KEY = "agent-panel-layout";
 
@@ -13,11 +14,17 @@ function loadLayout(): Record<string, CardRect> {
   }
 }
 
+type Mode = "tabs" | "canvas";
+
 export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => void; onOpen: (id: string) => void }) {
+  const mobile = useIsMobile();
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [layout, setLayout] = useState<Record<string, CardRect>>(loadLayout);
   const [order, setOrder] = useState<string[]>([]);
   const [zoom, setZoom] = useState(1);
+  // На телефоне по умолчанию — вкладки (один терминал на весь экран), на компьютере — холст.
+  const [mode, setMode] = useState<Mode>(mobile ? "tabs" : "canvas");
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     api<SessionInfo[]>("/sessions").then(setSessions).catch(console.error);
@@ -25,20 +32,35 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
 
   useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)), [layout]);
 
-  const rectFor = (id: string, i: number): CardRect => layout[id] ?? { x: 40 + i * 40, y: 40 + i * 40, w: 640, h: 380 };
   const visible = sessions.filter((s) => props.sessionIds.includes(s.id));
   const hidden = sessions.filter((s) => !props.sessionIds.includes(s.id));
+  const active = visible.find((s) => s.id === activeId) ?? visible[visible.length - 1];
+
+  const defaultRect = (i: number): CardRect =>
+    mobile
+      ? { x: 8, y: 8 + i * 24, w: Math.max(320, window.innerWidth - 16), h: 360 }
+      : { x: 40 + i * 40, y: 40 + i * 40, w: 640, h: 380 };
 
   return (
     <div className="canvas-page">
       <div className="canvas-toolbar">
-        <label>
-          Масштаб {Math.round(zoom * 100)}%
-          <input type="range" min={0.3} max={1.5} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
-        </label>
+        <div className="segmented">
+          <button className={mode === "tabs" ? "active" : ""} onClick={() => setMode("tabs")}>
+            Вкладки
+          </button>
+          <button className={mode === "canvas" ? "active" : ""} onClick={() => setMode("canvas")}>
+            Холст
+          </button>
+        </div>
+        {mode === "canvas" && (
+          <label className="zoom">
+            {Math.round(zoom * 100)}%
+            <input type="range" min={0.3} max={1.5} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
+          </label>
+        )}
         {hidden.length > 0 && (
           <select value="" onChange={(e) => e.target.value && props.onOpen(e.target.value)}>
-            <option value="">+ добавить сессию на холст</option>
+            <option value="">+ сессия</option>
             {hidden.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.title}
@@ -47,25 +69,51 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
           </select>
         )}
       </div>
-      <div className="canvas-viewport">
-        <div className="canvas-world" style={{ transform: `scale(${zoom})` }}>
-          {visible.length === 0 && <p className="muted canvas-empty">Запусти сессию на главной странице — она появится здесь.</p>}
-          {visible.map((s, i) => (
-            <TerminalCard
-              key={s.id}
-              title={s.title}
-              rect={rectFor(s.id, i)}
-              zoom={zoom}
-              z={order.indexOf(s.id) + 1}
-              onFocus={() => setOrder((o) => [...o.filter((x) => x !== s.id), s.id])}
-              onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
-              onClose={() => props.onClose(s.id)}
-            >
-              {(size) => <Terminal sessionId={s.id} size={size} />}
-            </TerminalCard>
-          ))}
+
+      {visible.length === 0 && <p className="muted canvas-empty">Запусти сессию на главной странице — она появится здесь.</p>}
+
+      {mode === "tabs" && visible.length > 0 && (
+        <div className="tabs-view">
+          <div className="tabbar">
+            {visible.map((s) => (
+              <div key={s.id} className={`tab ${active?.id === s.id ? "active" : ""}`}>
+                <button className="tab-title" onClick={() => setActiveId(s.id)}>
+                  {s.title}
+                </button>
+                <button className="tab-close" onClick={() => props.onClose(s.id)} aria-label="Скрыть">
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          {active && (
+            <div className="tab-body" key={active.id}>
+              <Terminal sessionId={active.id} />
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {mode === "canvas" && visible.length > 0 && (
+        <div className="canvas-viewport">
+          <div className="canvas-world" style={{ transform: `scale(${zoom})` }}>
+            {visible.map((s, i) => (
+              <TerminalCard
+                key={s.id}
+                title={s.title}
+                rect={layout[s.id] ?? defaultRect(i)}
+                zoom={zoom}
+                z={order.indexOf(s.id) + 1}
+                onFocus={() => setOrder((o) => [...o.filter((x) => x !== s.id), s.id])}
+                onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
+                onClose={() => props.onClose(s.id)}
+              >
+                <Terminal sessionId={s.id} />
+              </TerminalCard>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
