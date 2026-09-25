@@ -11,7 +11,7 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build && tsc -p tsconfig.server.json",
     "start": "NODE_ENV=production node dist/server/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test:smoke": "node tests/auth-smoke.mjs"
+    "test:smoke": "node tests/tests/auth-smoke.mjs"
   },
   "engines": {
     "node": ">=20"
