@@ -1,0 +1,127 @@
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { WebSocketServer, type WebSocket } from "ws";
+import { config, tokenIsTemporary } from "./config.js";
+import { checkToken, requireAuth } from "./auth.js";
+import { audit, readAudit } from "./audit.js";
+import { listAgents } from "./agents.js";
+import { listProjects } from "./projects.js";
+import { createSession, getSession, killAll, killSession, listSessions } from "./sessions.js";
+import { listWidgets, providerUsage } from "./plugins.js";
+
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "100kb" }));
+
+// ---------- API (всё под токеном) ----------
+const api = express.Router();
+api.use(requireAuth);
+
+api.get("/ping", (_req, res) => res.json({ ok: true }));
+api.get("/agents", (_req, res) => res.json(listAgents()));
+api.get("/projects", (_req, res) => res.json({ root: config.projectsRoot, projects: listProjects() }));
+api.get("/sessions", (_req, res) => res.json(listSessions()));
+api.post("/sessions", (req, res) => {
+  try {
+    const { agentId, project, cols, rows } = req.body ?? {};
+    const s = createSession({ agentId, project, cols, rows });
+    audit("session.create", { id: s.id, agentId: s.agentId, cwd: s.cwd });
+    res.json({ id: s.id, title: s.title });
+  } catch (err) {
+    audit("session.create.fail", { error: (err as Error).message });
+    res.status(400).json({ error: (err as Error).message });
+  }
+});
+api.delete("/sessions/:id", (req, res) => {
+  const ok = killSession(req.params.id);
+  audit("session.kill", { id: req.params.id, ok });
+  res.json({ ok });
+});
+api.get("/usage", (_req, res) => res.json(providerUsage()));
+api.get("/widgets", (_req, res) => res.json(listWidgets()));
+api.get("/audit", (req, res) => res.json(readAudit(Number(req.query.limit ?? 100))));
+app.use("/api", api);
+
+// ---------- Фронтенд (в продакшене отдаём собранный dist/web) ----------
+const here = path.dirname(fileURLToPath(import.meta.url));
+const webDir = path.resolve(here, "../web");
+if (config.isProduction && fs.existsSync(webDir)) {
+  app.use(express.static(webDir));
+  app.get(/^(?!\/api|\/ws).*/, (_req, res) => res.sendFile(path.join(webDir, "index.html")));
+}
+
+// ---------- WebSocket для терминалов ----------
+// Протокол: первым сообщением клиент шлёт {type:"auth", token, sessionId}.
+// Дальше: {type:"input", data} и {type:"resize", cols, rows}. Сервер шлёт {type:"output", data} и {type:"exit", code}.
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: "/ws" });
+
+wss.on("connection", (ws: WebSocket, req) => {
+  let authed = false;
+  const authTimer = setTimeout(() => !authed && ws.close(4001, "auth timeout"), 5000);
+
+  ws.on("message", (raw) => {
+    let msg: any;
+    try {
+      msg = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+
+    if (!authed) {
+      if (msg.type !== "auth" || !checkToken(msg.token)) {
+        audit("ws.auth.fail", { ip: req.socket.remoteAddress });
+        ws.close(4001, "unauthorized");
+        return;
+      }
+      const session = getSession(msg.sessionId);
+      if (!session) {
+        ws.close(4004, "session not found");
+        return;
+      }
+      authed = true;
+      clearTimeout(authTimer);
+      audit("ws.attach", { sessionId: session.id });
+
+      if (session.scrollback) ws.send(JSON.stringify({ type: "output", data: session.scrollback }));
+      if (session.exited) ws.send(JSON.stringify({ type: "exit", code: session.exitCode }));
+
+      const onData = (data: string) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ type: "output", data }));
+      const onExit = (code: number) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ type: "exit", code }));
+      session.listeners.add(onData);
+      session.exitListeners.add(onExit);
+      ws.on("close", () => {
+        session.listeners.delete(onData);
+        session.exitListeners.delete(onExit);
+      });
+      (ws as any).session = session;
+      return;
+    }
+
+    const session = (ws as any).session as ReturnType<typeof getSession>;
+    if (!session || session.exited) return;
+    if (msg.type === "input" && typeof msg.data === "string") session.pty.write(msg.data);
+    if (msg.type === "resize" && Number.isInteger(msg.cols) && Number.isInteger(msg.rows)) {
+      session.pty.resize(Math.max(10, msg.cols), Math.max(5, msg.rows));
+    }
+  });
+});
+
+server.listen(config.port, config.host, () => {
+  console.log(`agent-panel: http://${config.host}:${config.port}`);
+  if (tokenIsTemporary) {
+    console.log("ВНИМАНИЕ: AGENT_PANEL_TOKEN не задан. Временный токен (до перезапуска):");
+    console.log(`  ${config.token}`);
+  }
+  audit("server.start", { port: config.port, host: config.host });
+});
+
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, () => {
+    killAll();
+    process.exit(0);
+  });
+}
