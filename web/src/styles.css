@@ -91,3 +91,41 @@ main { flex: 1; overflow: auto; }
   .term-card-resize { width: 28px; height: 28px; }
   .widgets { grid-template-columns: 1fr; }
 }
+/* Файлы: на телефоне дерево и редактор идут друг под другом. */
+.files-page { padding: 12px; max-width: 1400px; margin: 0 auto; }
+.files-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.files-heading h2 { margin: 0; }
+.files-heading p { margin: 5px 0 12px; font-size: 13px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.crumbs button { font-size: 13px; }
+.crumbs button:not(:first-child):before { content: '/ '; color: var(--muted); }
+.files-layout { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(400px, 2fr); gap: 12px; }
+.files-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.files-browser { min-height: 240px; }
+.file-list { list-style: none; padding: 0; margin: 0; }
+.file-list li { display: flex; align-items: center; border-bottom: 1px solid var(--border); min-width: 0; }
+.file-entry { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; padding: 12px 6px; }
+.file-entry span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-delete { flex: 0 0 auto; font-size: 12px; }
+.file-form { border: 1px solid var(--accent); padding: 10px; border-radius: 8px; margin: 8px 0; }
+.file-form label { display: flex; flex-direction: column; gap: 6px; }
+.file-form input { width: 100%; margin-bottom: 8px; }
+.file-form div { display: flex; gap: 6px; }
+.files-editor { display: flex; flex-direction: column; min-height: 430px; min-width: 0; }
+.files-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 0; }
+.files-editor-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files-editor textarea { display: block; width: 100%; min-height: 320px; flex: 1; resize: vertical; border: 1px solid var(--border); background: #0b0e14; color: var(--text); border-radius: 6px; padding: 12px; font: 14px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 2; }
+.files-notice { margin: 0 0 10px; }
+@media (max-width: 768px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar strong { width: 100%; }
+  .topbar button { flex: 1 1 auto; }
+  .files-page { padding: 8px; }
+  .files-layout { grid-template-columns: 1fr; gap: 8px; }
+  .files-editor { min-height: 360px; }
+  .files-editor textarea { font-size: 16px; min-height: 260px; }
+  .file-delete { min-height: 44px; }
+}
+.file-item-action, .file-delete { flex: 0 0 auto; min-width: 32px; padding: 7px 5px; font-size: 12px; }
+@media (max-width: 768px) { .file-item-action, .file-delete { min-width: 40px; } }
+.file-entry span:first-child { color: var(--accent); min-width: 22px; text-align: center; }

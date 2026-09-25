@@ -3,8 +3,9 @@ import { api, clearToken, getToken, setToken, UnauthorizedError } from "./api";
 import { Home } from "./pages/Home";
 import { Canvas } from "./pages/Canvas";
 import { Login } from "./pages/Login";
+import { Files } from "./pages/Files";
 
-type Page = "home" | "canvas";
+type Page = "home" | "canvas" | "files";
 
 export function App() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -51,6 +52,9 @@ export function App() {
         <button className={page === "canvas" ? "active" : ""} onClick={() => setPage("canvas")}>
           Холст
         </button>
+        <button className={page === "files" ? "active" : ""} onClick={() => setPage("files")}>
+          Файлы
+        </button>
         <span className="spacer" />
         <button
           onClick={() => {
@@ -63,6 +67,7 @@ export function App() {
       </nav>
       <main>
         {page === "home" && <Home onOpen={openOnCanvas} />}
+        {page === "files" && <Files />}
         {page === "canvas" && (
           <Canvas
             sessionIds={openSessions}

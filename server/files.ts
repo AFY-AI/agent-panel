@@ -1,0 +1,90 @@
+import fs from "node:fs";
+import path from "node:path";
+import { TextDecoder } from "node:util";
+import { config } from "./config.js";
+
+const maxRead = 1024 * 1024;
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+export const filesRoot = config.projectsRoot;
+
+function parts(input: unknown): string[] {
+  if (typeof input !== "string" || input.includes("\0") || input.includes("\\") || path.isAbsolute(input)) throw new Error("Неверный путь");
+  if (!input || input === ".") return [];
+  const segments = input.split("/");
+  if (segments.some((s) => !s || s === "." || s === "..")) throw new Error("Путь должен быть внутри папки проектов");
+  return segments;
+}
+function root() {
+  fs.mkdirSync(filesRoot, { recursive: true });
+  if (!fs.statSync(filesRoot).isDirectory()) throw new Error("Папка проектов недоступна");
+  return fs.realpathSync(filesRoot);
+}
+function resolve(input: unknown, allowMissing = false) {
+  const segments = parts(input);
+  let current = root();
+  for (let i = 0; i < segments.length; i++) {
+    current = path.join(current, segments[i]);
+    try {
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink()) throw new Error("Ссылки на файлы и папки недоступны");
+      if (i < segments.length - 1 && !stat.isDirectory()) throw new Error("Родительская папка не найдена");
+    } catch (err) {
+      if (allowMissing && i === segments.length - 1 && (err as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw err;
+    }
+  }
+  return { full: current, relative: segments.join("/"), depth: segments.length };
+}
+function statItem(full: string) {
+  const s = fs.lstatSync(full);
+  return { kind: s.isSymbolicLink() ? "link" : s.isDirectory() ? "directory" : s.isFile() ? "file" : "other", size: s.size, modified: s.mtimeMs };
+}
+export function listFiles(input: unknown) {
+  const { full, relative } = resolve(input);
+  if (!fs.statSync(full).isDirectory()) throw new Error("Это не папка");
+  const entries = fs.readdirSync(full).map((name) => ({ name, path: relative ? `${relative}/${name}` : name, ...statItem(path.join(full, name)) }));
+  entries.sort((a, b) => (a.kind === "directory" ? 0 : 1) - (b.kind === "directory" ? 0 : 1) || a.name.localeCompare(b.name));
+  return { root: filesRoot, path: relative, entries };
+}
+export function readFile(input: unknown) {
+  const { full, relative, depth } = resolve(input);
+  if (!depth || !fs.statSync(full).isFile()) throw new Error("Это не обычный файл");
+  const stats = fs.statSync(full);
+  if (stats.size > maxRead) throw new Error("Файл больше 1 МБ. Открой его через терминал");
+  const content = utf8.decode(fs.readFileSync(full));
+  return { path: relative, content, modified: stats.mtimeMs };
+}
+export function saveFile(input: unknown, content: unknown, modified: unknown) {
+  if (typeof content !== "string" || Buffer.byteLength(content) > maxRead) throw new Error("Можно сохранить только текст до 1 МБ");
+  const { full, relative, depth } = resolve(input);
+  if (!depth || !fs.statSync(full).isFile()) throw new Error("Это не обычный файл");
+  const current = fs.statSync(full).mtimeMs;
+  if (typeof modified !== "number" || current !== modified) throw new Error("Файл изменился на диске. Скопируй свои правки и открой его снова");
+  fs.writeFileSync(full, content, { encoding: "utf8", flag: "w" });
+  return { path: relative, modified: fs.statSync(full).mtimeMs };
+}
+export function createItem(input: unknown, kind: unknown) {
+  const { full, relative, depth } = resolve(input, true);
+  if (!depth || (kind !== "file" && kind !== "directory")) throw new Error("Укажи новый файл или папку");
+  if (fs.existsSync(full)) throw new Error("Имя уже занято");
+  if (kind === "directory") fs.mkdirSync(full);
+  else fs.writeFileSync(full, "", { flag: "wx" });
+  return { path: relative, kind };
+}
+export function moveItem(input: unknown, destination: unknown) {
+  const src = resolve(input);
+  const dst = resolve(destination, true);
+  if (!src.depth || !dst.depth) throw new Error("Нельзя перемещать корневую папку");
+  if (fs.existsSync(dst.full)) throw new Error("Имя назначения уже занято");
+  if (dst.full.startsWith(src.full + path.sep)) throw new Error("Нельзя переместить папку внутрь себя");
+  fs.renameSync(src.full, dst.full);
+  return { from: src.relative, to: dst.relative };
+}
+export function deleteItem(input: unknown) {
+  const item = resolve(input);
+  if (!item.depth) throw new Error("Нельзя удалить корневую папку");
+  const kind = statItem(item.full).kind;
+  if (kind === "directory") fs.rmSync(item.full, { recursive: true, force: false });
+  else fs.unlinkSync(item.full);
+  return { path: item.relative, kind };
+}

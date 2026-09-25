@@ -11,6 +11,7 @@ import { listAgents } from "./agents.js";
 import { listProjects } from "./projects.js";
 import { createSession, getSession, killAll, killSession, listSessions } from "./sessions.js";
 import { listWidgets, providerUsage } from "./plugins.js";
+import { listFiles, readFile, saveFile, createItem, moveItem, deleteItem } from "./files.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -40,6 +41,24 @@ api.delete("/sessions/:id", (req, res) => {
   audit("session.kill", { id: req.params.id, ok });
   res.json({ ok });
 });
+// Файлы ограничены PROJECTS_ROOT. Ссылки не переходятся; ошибки не раскрывают системные пути.
+function fileAction(action: string, handler: (body: any) => unknown) {
+  return (req: express.Request, res: express.Response) => {
+    try {
+      const result = handler(req.method === "GET" ? req.query : req.body ?? {});
+      if (req.method !== "GET") audit(`file.${action}`, { path: req.body?.path, destination: req.body?.destination });
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message.replaceAll(config.projectsRoot, "PROJECTS_ROOT") });
+    }
+  };
+}
+api.get("/files", fileAction("list", (p) => listFiles(p.path ?? "")));
+api.get("/files/content", fileAction("read", (p) => readFile(p.path)));
+api.put("/files/content", fileAction("save", (p) => saveFile(p.path, p.content, p.modified)));
+api.post("/files", fileAction("create", (p) => createItem(p.path, p.kind)));
+api.post("/files/move", fileAction("move", (p) => moveItem(p.path, p.destination)));
+api.delete("/files", fileAction("delete", (p) => deleteItem(p.path)));
 api.get("/usage", (_req, res) => res.json(providerUsage()));
 api.get("/widgets", (_req, res) => res.json(listWidgets()));
 api.get("/audit", (req, res) => res.json(readAudit(Number(req.query.limit ?? 100))));
