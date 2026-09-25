@@ -20,6 +20,11 @@ app.use(express.json({ limit: "100kb" }));
 // ---------- API (всё под токеном) ----------
 const api = express.Router();
 api.use(requireAuth);
+// Record API requests without bodies or query strings (which could contain secrets).
+api.use((req, res, next) => {
+  audit("api.request", { actor: res.locals.actor, method: req.method, path: req.path });
+  next();
+});
 
 api.get("/ping", (_req, res) => res.json({ ok: true }));
 api.get("/agents", (_req, res) => res.json(listAgents()));
@@ -29,16 +34,16 @@ api.post("/sessions", (req, res) => {
   try {
     const { agentId, project, cols, rows } = req.body ?? {};
     const s = createSession({ agentId, project, cols, rows });
-    audit("session.create", { id: s.id, agentId: s.agentId, cwd: s.cwd });
+    audit("session.create", { actor: res.locals.actor, id: s.id, agentId: s.agentId, cwd: s.cwd });
     res.json({ id: s.id, title: s.title });
   } catch (err) {
-    audit("session.create.fail", { error: (err as Error).message });
+    audit("session.create.fail", { actor: res.locals.actor, error: (err as Error).message });
     res.status(400).json({ error: (err as Error).message });
   }
 });
 api.delete("/sessions/:id", (req, res) => {
   const ok = killSession(req.params.id);
-  audit("session.kill", { id: req.params.id, ok });
+  audit("session.kill", { actor: res.locals.actor, id: req.params.id, ok });
   res.json({ ok });
 });
 // Файлы ограничены PROJECTS_ROOT. Ссылки не переходятся; ошибки не раскрывают системные пути.
@@ -46,9 +51,10 @@ function fileAction(action: string, handler: (body: any) => unknown) {
   return (req: express.Request, res: express.Response) => {
     try {
       const result = handler(req.method === "GET" ? req.query : req.body ?? {});
-      if (req.method !== "GET") audit(`file.${action}`, { path: req.body?.path, destination: req.body?.destination });
+      if (req.method !== "GET") audit(`file.${action}`, { actor: res.locals.actor, path: req.body?.path, destination: req.body?.destination });
       res.json(result);
     } catch (err) {
+      if (req.method !== "GET") audit(`file.${action}.fail`, { actor: res.locals.actor });
       res.status(400).json({ error: (err as Error).message.replaceAll(config.projectsRoot, "PROJECTS_ROOT") });
     }
   };
@@ -80,6 +86,7 @@ const wss = new WebSocketServer({ server, path: "/ws" });
 
 wss.on("connection", (ws: WebSocket, req) => {
   let authed = false;
+  let actor: string | null = null;
   const authTimer = setTimeout(() => !authed && ws.close(4001, "auth timeout"), 5000);
 
   ws.on("message", (raw) => {
@@ -91,8 +98,9 @@ wss.on("connection", (ws: WebSocket, req) => {
     }
 
     if (!authed) {
-      if (msg.type !== "auth" || !checkToken(msg.token)) {
-        audit("ws.auth.fail", { ip: req.socket.remoteAddress });
+      actor = msg.type === "auth" ? checkToken(msg.token) : null;
+      if (!actor) {
+        audit("ws.auth.fail", { ip: req.socket.remoteAddress, actor: "unknown" });
         ws.close(4001, "unauthorized");
         return;
       }
@@ -103,7 +111,7 @@ wss.on("connection", (ws: WebSocket, req) => {
       }
       authed = true;
       clearTimeout(authTimer);
-      audit("ws.attach", { sessionId: session.id });
+      audit("ws.attach", { actor, sessionId: session.id });
 
       if (session.scrollback) ws.send(JSON.stringify({ type: "output", data: session.scrollback }));
       if (session.exited) ws.send(JSON.stringify({ type: "exit", code: session.exitCode }));
@@ -133,7 +141,7 @@ server.listen(config.port, config.host, () => {
   console.log(`agent-panel: http://${config.host}:${config.port}`);
   if (tokenIsTemporary) {
     console.log("ВНИМАНИЕ: AGENT_PANEL_TOKEN не задан. Временный токен (до перезапуска):");
-    console.log(`  ${config.token}`);
+    console.log(`  ${config.tokens[0].value}`);
   }
   audit("server.start", { port: config.port, host: config.host });
 });
