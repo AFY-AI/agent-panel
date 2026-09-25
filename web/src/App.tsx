@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, clearToken, getToken, setToken, UnauthorizedError } from "./api";
 import { Home } from "./pages/Home";
 import { Canvas } from "./pages/Canvas";
@@ -11,6 +11,12 @@ export function App() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [page, setPage] = useState<Page>("home");
   const [openSessions, setOpenSessions] = useState<string[]>([]);
+  const [filesDirty, setFilesDirty] = useState(false);
+  const onDirtyChange = useCallback((dirty: boolean) => setFilesDirty(dirty), []);
+  const goTo = (next: Page) => {
+    if (page === "files" && next !== "files" && filesDirty && !window.confirm("Есть несохранённые правки. Закрыть файл?")) return;
+    setPage(next);
+  };
 
   useEffect(() => {
     if (!getToken()) return setAuthed(false);
@@ -46,18 +52,19 @@ export function App() {
     <div className="app">
       <nav className="topbar">
         <strong>Agent Panel</strong>
-        <button className={page === "home" ? "active" : ""} onClick={() => setPage("home")}>
+        <button className={page === "home" ? "active" : ""} onClick={() => goTo("home")}>
           Главная
         </button>
-        <button className={page === "canvas" ? "active" : ""} onClick={() => setPage("canvas")}>
+        <button className={page === "canvas" ? "active" : ""} onClick={() => goTo("canvas")}>
           Холст
         </button>
-        <button className={page === "files" ? "active" : ""} onClick={() => setPage("files")}>
+        <button className={page === "files" ? "active" : ""} onClick={() => goTo("files")}>
           Файлы
         </button>
         <span className="spacer" />
         <button
           onClick={() => {
+            if (filesDirty && !window.confirm("Есть несохранённые правки. Выйти?")) return;
             clearToken();
             setAuthed(false);
           }}
@@ -67,7 +74,7 @@ export function App() {
       </nav>
       <main>
         {page === "home" && <Home onOpen={openOnCanvas} />}
-        {page === "files" && <Files />}
+        {page === "files" && <Files onDirtyChange={onDirtyChange} />}
         {page === "canvas" && (
           <Canvas
             sessionIds={openSessions}

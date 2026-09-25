@@ -10,7 +10,7 @@ function parentOf(p: string) { return p.split("/").slice(0, -1).join("/"); }
 function basename(p: string) { return p.split("/").at(-1) ?? ""; }
 function breadcrumbs(p: string) { const bits = p ? p.split("/") : []; return ["", ...bits.map((_, i) => bits.slice(0, i + 1).join("/"))]; }
 
-export function Files() {
+export function Files({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) {
   const [folder, setFolder] = useState("");
   const [listing, setListing] = useState<Listing | null>(null);
   const [opened, setOpened] = useState<FileData | null>(null);
@@ -21,6 +21,7 @@ export function Files() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const dirty = opened !== null && text !== opened.content;
+  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false); }, [dirty, onDirtyChange]);
 
   async function load(path: string) {
     setNotice("");
