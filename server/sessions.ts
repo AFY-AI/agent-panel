@@ -27,12 +27,14 @@ export function createSession(opts: { agentId: string; project?: string; cols?: 
   if (!agent) throw new Error(`unknown agent: ${opts.agentId}`);
   const cwd = resolveProjectDir(opts.project);
 
+  // Auth credentials belong to the panel, not child terminals or agent processes.
+  const { AGENT_PANEL_TOKEN: _legacyToken, AGENT_PANEL_TOKENS: _namedTokens, ...childEnv } = process.env;
   const proc = pty.spawn(agent.command, agent.args, {
     name: "xterm-256color",
     cols: opts.cols ?? 100,
     rows: opts.rows ?? 30,
     cwd,
-    env: { ...process.env, TERM: "xterm-256color" } as Record<string, string>,
+    env: { ...childEnv, TERM: "xterm-256color" } as Record<string, string>,
   });
 
   const session: Session = {
