@@ -28,6 +28,29 @@ export function parseNamedTokens(input: string): NamedToken[] {
   });
 }
 
+// Имена файлов и папок, скрытые от файлового API (любой сегмент пути).
+// Переопределяется через FILES_DENY="имя,имя" в .env.
+const defaultFilesDeny = [
+  ".ssh",
+  ".hermes",
+  ".cloudflared",
+  ".gnupg",
+  ".aws",
+  ".kube",
+  ".docker",
+  ".env",
+  ".netrc",
+  ".bash_history",
+  ".atom_tunnel_token",
+  ".cf-atom-deploy-token",
+  ".instinct-token",
+];
+const filesDeny = new Set(
+  (process.env.FILES_DENY ? process.env.FILES_DENY.split(",") : defaultFilesDeny)
+    .map((name) => name.trim())
+    .filter(Boolean),
+);
+
 const named = process.env.AGENT_PANEL_TOKENS?.trim() ?? "";
 const legacy = process.env.AGENT_PANEL_TOKEN?.trim() ?? "";
 export const tokenIsTemporary = !named && !legacy;
@@ -40,6 +63,8 @@ export const config = {
   port: Number(process.env.PORT ?? 8787),
   host: process.env.HOST ?? "127.0.0.1",
   projectsRoot: path.resolve(expandHome(process.env.PROJECTS_ROOT ?? "~/gh_projects")),
+  filesDeny,
   auditLog: path.resolve(process.env.AUDIT_LOG ?? "logs/audit.jsonl"),
   isProduction: process.env.NODE_ENV === "production",
 };
+

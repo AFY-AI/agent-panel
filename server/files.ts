@@ -12,6 +12,7 @@ function parts(input: unknown): string[] {
   if (!input || input === ".") return [];
   const segments = input.split("/");
   if (segments.some((s) => !s || s === "." || s === "..")) throw new Error("Путь должен быть внутри папки проектов");
+  if (segments.some((s) => config.filesDeny.has(s))) throw new Error("Доступ к этому пути закрыт настройкой панели");
   return segments;
 }
 function root() {
@@ -42,7 +43,10 @@ function statItem(full: string) {
 export function listFiles(input: unknown) {
   const { full, relative } = resolve(input);
   if (!fs.statSync(full).isDirectory()) throw new Error("Это не папка");
-  const entries = fs.readdirSync(full).map((name) => ({ name, path: relative ? `${relative}/${name}` : name, ...statItem(path.join(full, name)) }));
+  const entries = fs
+    .readdirSync(full)
+    .filter((name) => !config.filesDeny.has(name))
+    .map((name) => ({ name, path: relative ? `${relative}/${name}` : name, ...statItem(path.join(full, name)) }));
   entries.sort((a, b) => (a.kind === "directory" ? 0 : 1) - (b.kind === "directory" ? 0 : 1) || a.name.localeCompare(b.name));
   return { root: filesRoot, path: relative, entries };
 }
@@ -88,3 +92,4 @@ export function deleteItem(input: unknown) {
   else fs.unlinkSync(item.full);
   return { path: item.relative, kind };
 }
+
