@@ -79,7 +79,7 @@ main { flex: 1; overflow: auto; }
 .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .tab-body { flex: 1; min-height: 0; padding: 4px; background: #0b0e14; }
 .list li { flex-wrap: wrap; }
-.list li .grow { min-width: 0; overflow-wrap: anywhere; }
+.list li .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 768px) {
   button, select, input { min-height: 40px; font-size: 16px; } /* 16px — чтобы iOS/Android не зумил поле */
