@@ -1,0 +1,6 @@
+{
+  "name": "Привет",
+  "description": "Пример плагина: текст из manifest.json",
+  "type": "text",
+  "text": "Плагинная система работает. Это пример из plugins/hello/manifest.json."
+}

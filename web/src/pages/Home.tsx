@@ -5,7 +5,8 @@ import { WidgetArea } from "../widgets/WidgetArea";
 
 interface Usage {
   note: string;
-  providers: { id: string; name: string; used: number | null; limit: number | null }[];
+  updatedAt?: string | null;
+  providers: { id: string; name: string; used: number | null; limit: number | null; unit?: string; note?: string }[];
 }
 
 export function Home({ onOpen }: { onOpen: (id: string) => void }) {
@@ -58,13 +59,18 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
 
       <section className="card">
         <h3>Расходы провайдеров</h3>
-        <p className="muted">{usage?.note}</p>
+        <p className="muted">
+          {usage?.note}
+          {usage?.updatedAt ? ` · обновлено ${new Date(usage.updatedAt).toLocaleString("ru-RU")}` : ""}
+        </p>
         <ul className="list">
           {usage?.providers.map((p) => (
             <li key={p.id}>
               <span className="grow">{p.name}</span>
+              {p.note && <span className="muted">{p.note}</span>}
               <span className="muted">
                 {p.used ?? "—"} / {p.limit ?? "—"}
+                {p.unit ? ` ${p.unit}` : ""}
               </span>
             </li>
           ))}

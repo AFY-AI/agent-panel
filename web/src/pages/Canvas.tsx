@@ -104,6 +104,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 rect={layout[s.id] ?? defaultRect(i)}
                 zoom={zoom}
                 z={order.indexOf(s.id) + 1}
+                subtitle={s.exited ? "процесс завершён" : "работает"}
                 onFocus={() => setOrder((o) => [...o.filter((x) => x !== s.id), s.id])}
                 onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
                 onClose={() => props.onClose(s.id)}

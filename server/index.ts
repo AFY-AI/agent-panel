@@ -9,8 +9,9 @@ import { checkToken, requireAuth } from "./auth.js";
 import { audit, readAudit } from "./audit.js";
 import { listAgents } from "./agents.js";
 import { listProjects } from "./projects.js";
-import { createSession, getSession, killAll, killSession, listSessions } from "./sessions.js";
-import { listWidgets, providerUsage } from "./plugins.js";
+import { createSession, getSession, killAll, killSession, listSessions, startReaper, touchSession } from "./sessions.js";
+import { listWidgets, providerUsage, widgetData } from "./plugins.js";
+import { fetchPage } from "./browser.js";
 import { listFiles, readFile, saveFile, createItem, moveItem, deleteItem } from "./files.js";
 
 const app = express();
@@ -66,7 +67,24 @@ api.post("/files", fileAction("create", (p) => createItem(p.path, p.kind)));
 api.post("/files/move", fileAction("move", (p) => moveItem(p.path, p.destination)));
 api.delete("/files", fileAction("delete", (p) => deleteItem(p.path)));
 api.get("/usage", (_req, res) => res.json(providerUsage()));
+api.post("/browser/fetch", async (req, res) => {
+  try {
+    const page = await fetchPage(req.body?.url);
+    audit("browser.fetch", { actor: res.locals.actor, url: page.finalUrl, status: page.status });
+    res.json(page);
+  } catch (err) {
+    audit("browser.fetch.fail", { actor: res.locals.actor });
+    res.status(400).json({ error: (err as Error).message });
+  }
+});
 api.get("/widgets", (_req, res) => res.json(listWidgets()));
+api.get("/widgets/:id", (req, res) => {
+  try {
+    res.json(widgetData(req.params.id));
+  } catch (err) {
+    res.status(404).json({ error: (err as Error).message });
+  }
+});
 api.get("/audit", (req, res) => res.json(readAudit(Number(req.query.limit ?? 100))));
 app.use("/api", api);
 
@@ -130,7 +148,10 @@ wss.on("connection", (ws: WebSocket, req) => {
 
     const session = (ws as any).session as ReturnType<typeof getSession>;
     if (!session || session.exited) return;
-    if (msg.type === "input" && typeof msg.data === "string") session.pty.write(msg.data);
+    if (msg.type === "input" && typeof msg.data === "string") {
+      touchSession(session.id);
+      session.pty.write(msg.data);
+    }
     if (msg.type === "resize" && Number.isInteger(msg.cols) && Number.isInteger(msg.rows)) {
       session.pty.resize(Math.max(10, msg.cols), Math.max(5, msg.rows));
     }
@@ -144,6 +165,7 @@ server.listen(config.port, config.host, () => {
     console.log(`  ${config.tokens[0].value}`);
   }
   audit("server.start", { port: config.port, host: config.host });
+  startReaper();
 });
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
@@ -152,3 +174,4 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     process.exit(0);
   });
 }
+

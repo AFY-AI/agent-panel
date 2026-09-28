@@ -129,3 +129,19 @@ main { flex: 1; overflow: auto; }
 .file-item-action, .file-delete { flex: 0 0 auto; min-width: 32px; padding: 7px 5px; font-size: 12px; }
 @media (max-width: 768px) { .file-item-action, .file-delete { min-width: 40px; } }
 .file-entry span:first-child { color: var(--accent); min-width: 22px; text-align: center; }
+
+/* Семантический зум: компактная карточка при зуме < 50% */
+.term-card-content { display: flex; flex: 1; min-height: 0; }
+.term-card-body .compact { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; justify-content: center; height: 100%; padding: 10px; }
+.term-card-body .compact-title { font-weight: 600; }
+
+/* Виджет браузера агента */
+.browser-widget { display: flex; flex-direction: column; gap: 8px; }
+.browser-bar { display: flex; gap: 6px; }
+.browser-bar input { flex: 1; min-width: 0; }
+.browser-page-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.browser-page-head a { font-size: 12px; word-break: break-all; }
+.browser-text { max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: #0b0e14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin: 0; }
+
+/* Данные виджета-плагина */
+.plugin-data { max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: #0b0e14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin: 0; }

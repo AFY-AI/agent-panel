@@ -1,13 +1,13 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { api } from "../api";
-import { BrowserStub } from "../components/BrowserStub";
+import { BrowserWidget } from "../components/BrowserWidget";
 
 // Реестр виджетов. Чтобы добавить виджет: напиши компонент и добавь его сюда
 // (и в список на сервере: server/plugins.ts).
 const REGISTRY: Record<string, ComponentType> = {
   clock: ClockWidget,
   audit: AuditWidget,
-  browser: BrowserStub,
+  browser: BrowserWidget,
 };
 
 interface WidgetInfo {
@@ -31,12 +31,24 @@ export function WidgetArea() {
             <div className="widget-title">
               {w.name} {w.status === "stub" && <span className="badge">заглушка</span>}
             </div>
-            {C ? <C /> : <p className="muted">{w.description}</p>}
+            {C ? <C /> : <PluginWidget id={w.id} description={w.description} />}
           </div>
         );
       })}
     </div>
   );
+}
+
+// Виджет-плагин без своего React-компонента: показывает данные из /api/widgets/<id>.
+function PluginWidget({ id, description }: { id: string; description: string }) {
+  const [data, setData] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    api<Record<string, unknown>>(`/widgets/${id}`).then(setData).catch(console.error);
+  }, [id]);
+  if (!data) return <p className="muted">{description}</p>;
+  if (typeof data.text === "string") return <p>{data.text}</p>;
+  if (data.data !== undefined && data.data !== null) return <pre className="plugin-data">{JSON.stringify(data.data, null, 2)}</pre>;
+  return <p className="muted">{String(data.note ?? description)}</p>;
 }
 
 function ClockWidget() {

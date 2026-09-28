@@ -16,6 +16,7 @@ export function TerminalCard(props: {
   onFocus: () => void;
   onClose: () => void;
   z: number;
+  subtitle?: string;
   children: ReactNode;
 }) {
   const { rect, zoom } = props;
@@ -57,7 +58,18 @@ export function TerminalCard(props: {
         </button>
       </div>
       <div className="term-card-body">
-        {compact ? <div className="compact">{props.title}</div> : props.children}
+        {/* Семантический зум: терминал остаётся смонтированным (сессия и ввод не теряются),
+            но при сильном отдалении прячется за карточкой с названием. */}
+        <div className="term-card-content" style={compact ? { display: "none" } : undefined}>
+          {props.children}
+        </div>
+        {compact && (
+          <div className="compact">
+            <span className="compact-title">{props.title}</span>
+            {props.subtitle && <span className="muted">{props.subtitle}</span>}
+            <span className="muted">Приблизь (зум &ge; 50%), чтобы работать с терминалом</span>
+          </div>
+        )}
       </div>
       <div className="term-card-resize" onPointerDown={begin("resize")} onPointerMove={move} onPointerUp={end} />
     </div>

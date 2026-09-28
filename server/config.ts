@@ -51,6 +51,14 @@ const filesDeny = new Set(
     .filter(Boolean),
 );
 
+
+// Числовая настройка из .env с дефолтом; 0 = выключено.
+function numSetting(value: string | undefined, dflt: number): number {
+  if (value === undefined || value.trim() === "") return dflt;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : dflt;
+}
+
 const named = process.env.AGENT_PANEL_TOKENS?.trim() ?? "";
 const legacy = process.env.AGENT_PANEL_TOKEN?.trim() ?? "";
 export const tokenIsTemporary = !named && !legacy;
@@ -65,6 +73,13 @@ export const config = {
   projectsRoot: path.resolve(expandHome(process.env.PROJECTS_ROOT ?? "~/gh_projects")),
   filesDeny,
   auditLog: path.resolve(process.env.AUDIT_LOG ?? "logs/audit.jsonl"),
+  // Автоочистка сессий: простаивающие без подключённых терминалов и завершённые.
+  sessionIdleTtlMin: numSetting(process.env.SESSION_IDLE_TTL_MIN, 12 * 60),
+  sessionExitedTtlMin: numSetting(process.env.SESSION_EXITED_TTL_MIN, 10),
+  // Плагины и файл с расходами провайдеров.
+  pluginsDir: path.resolve(expandHome(process.env.PLUGINS_DIR ?? "plugins")),
+  usageFile: path.resolve(expandHome(process.env.AGENT_PANEL_USAGE_FILE ?? "~/usage/providers.json")),
   isProduction: process.env.NODE_ENV === "production",
 };
+
 
