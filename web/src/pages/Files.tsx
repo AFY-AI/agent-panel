@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { Button, Card, Collapsible, EmptyState, Notice, Page } from "../components/ui";
+import { IconPencil, IconMove, IconTrash } from "../components/icons";
 import { IconFile, IconFolder } from "../components/icons";
 import { formatSize, groupEntries, isTextFile, type FileEntry } from "../lib/fileGroups";
 
@@ -267,14 +268,14 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
                       <span className="file-name">{entry.name}</span>
                       {entry.kind === "file" && <span className="file-size muted">{formatSize(entry.size)}</span>}
                     </button>
-                    <button className="file-item-action" aria-label={`Переименовать ${entry.name}`} onClick={() => start("rename", entry)}>
-                      ✎
+                    <button className="file-item-action" title="Переименовать" aria-label={`Переименовать ${entry.name}`} onClick={() => start("rename", entry)}>
+                      <IconPencil />
                     </button>
-                    <button className="file-item-action" aria-label={`Переместить ${entry.name}`} onClick={() => start("move", entry)}>
-                      ↗
+                    <button className="file-item-action" title="Переместить" aria-label={`Переместить ${entry.name}`} onClick={() => start("move", entry)}>
+                      <IconMove />
                     </button>
-                    <button className="file-item-action danger" disabled={busy} aria-label={`Удалить ${entry.name}`} onClick={() => remove(entry)}>
-                      ×
+                    <button className="file-item-action danger" title="Удалить" disabled={busy} aria-label={`Удалить ${entry.name}`} onClick={() => remove(entry)}>
+                      <IconTrash />
                     </button>
                   </li>
                 ))}

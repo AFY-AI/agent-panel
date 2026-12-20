@@ -59,3 +59,32 @@ export function IconFolder({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+export function IconPencil({ size = 16 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4.4 19.6h4l9.2-9.2-4-4-9.2 9.2z" />
+      <path d="M14.6 5.4l4 4" />
+    </svg>
+  );
+}
+
+export function IconMove({ size = 16 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4.6 8.4V6.2c0-.9.7-1.6 1.6-1.6h3l1.7 2h6.9c.9 0 1.6.7 1.6 1.6v1.6" />
+      <path d="M13.4 11.6h6.2v6.2h-6.2z" />
+      <path d="M9.2 17.6H4.6" />
+    </svg>
+  );
+}
+
+export function IconTrash({ size = 16 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4.8 7.2h14.4" />
+      <path d="M9.4 7.2V5.4c0-.6.5-1 1-1h3.2c.5 0 1 .4 1 1v1.8" />
+      <path d="M6.6 7.2l.9 11.2c0 .8.7 1.4 1.5 1.4h6c.8 0 1.5-.6 1.5-1.4l.9-11.2" />
+    </svg>
+  );
+}
