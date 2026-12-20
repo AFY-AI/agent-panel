@@ -170,7 +170,6 @@ export function Hosts(props: { onOpenSession: (id: string) => void }) {
         <EmptyState
           title="Каталог пуст"
           hint="Добавь машину — панель запомнит адрес, пользователя и способ входа. Пароль, если он нужен, шифруется и обратно не отдаётся."
-          action={<Button variant="primary" onClick={() => setCreating(true)}>Добавить машину</Button>}
         />
       )}
     </Page>

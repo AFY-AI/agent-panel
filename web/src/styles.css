@@ -100,6 +100,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   cursor: pointer;
 }
 .logout:hover { color: var(--text); border-color: var(--border); }
+.logout-desktop { display: none; }
 
 .tabs { display: flex; gap: 4px; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border); }
 .tab-link {
@@ -129,6 +130,8 @@ main { min-height: 0; overflow: auto; }
     grid-template-areas: "head nav" "main main";
   }
   .topbar { grid-area: head; border-bottom: 1px solid var(--border); }
+  .logout-mobile { display: none; }
+  .logout-desktop { display: inline-flex; align-items: center; }
   .tabs { grid-area: nav; border-bottom: 1px solid var(--border); }
   main { grid-area: main; }
 }
@@ -311,7 +314,7 @@ main { min-height: 0; overflow: auto; }
 }
 
 /* ---------- холст и терминалы ---------- */
-.canvas-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 18px 22px; gap: 14px; }
+.canvas-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 22px; gap: 18px; width: 100%; max-width: 1240px; margin: 0 auto; }
 .canvas-page .page-head { flex-wrap: wrap; }
 .canvas-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .canvas-sessions { max-height: 40vh; overflow: auto; }
