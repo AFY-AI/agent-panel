@@ -17,14 +17,22 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
     },
   });
   if (res.status === 401) throw new UnauthorizedError("unauthorized");
-  const body = await res.json();
-  if (!res.ok) throw new Error(body?.error ?? res.statusText);
+  let body: any;
+  try {
+    body = await res.json();
+  } catch {
+    if (res.status === 413) throw new Error("Запрос слишком большой. Файловый редактор сохраняет текст до 1 МБ; сократи содержимое и повтори сохранение.");
+    throw new Error(`Сервер вернул нечитаемый ответ (HTTP ${res.status}). Повтори запрос; несохранённый текст остаётся в редакторе.`);
+  }
+  if (!res.ok) throw new Error(body?.error ?? `Ошибка запроса (HTTP ${res.status})`);
   return body as T;
 }
 
 export interface SessionInfo {
   id: string;
   agentId: string;
+  hostId: string;
+  hostLabel: string;
   title: string;
   cwd: string;
   createdAt: string;
@@ -37,6 +45,44 @@ export interface AgentInfo {
   name: string;
   description: string;
   installed: boolean;
+}
+
+export interface HostInfo {
+  id: string;
+  label: string;
+  host: string;
+  port: number;
+  user: string;
+  auth: "key" | "agent" | "password";
+  keyPath?: string;
+  group?: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  hasPassword: boolean;
+  local?: boolean;
+}
+
+export interface HostPayload {
+  label: string;
+  host: string;
+  port: number;
+  user: string;
+  auth: "key" | "agent" | "password";
+  keyPath?: string;
+  password?: string;
+  group?: string;
+}
+
+export interface ProbeResult {
+  reachable: boolean;
+  ms: number;
+  detail: string;
+}
+
+export interface Meta {
+  root: string;
+  ssh: boolean;
+  version: string;
 }
 
 export function wsUrl() {

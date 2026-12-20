@@ -42,7 +42,7 @@ export function TerminalCard(props: {
     force((n) => n + 1);
   };
 
-  // Семантический зум (заготовка): при сильном отдалении показываем только заголовок.
+  // Семантический зум: при сильном отдалении карточка показывает только заголовок и статус.
   const compact = zoom < 0.5;
 
   return (
@@ -75,3 +75,4 @@ export function TerminalCard(props: {
     </div>
   );
 }
+

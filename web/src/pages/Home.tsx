@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { api, type SessionInfo } from "../api";
+import { api } from "../api";
+import { Card, EmptyState, Page } from "../components/ui";
 import { Launcher } from "../components/Launcher";
+import { SessionList, useSessions } from "../components/SessionList";
 import { WidgetArea } from "../widgets/WidgetArea";
 
 interface Usage {
@@ -9,78 +11,59 @@ interface Usage {
   providers: { id: string; name: string; used: number | null; limit: number | null; unit?: string; note?: string }[];
 }
 
-export function Home({ onOpen }: { onOpen: (id: string) => void }) {
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
+export function Home(props: { onOpen: (id: string) => void }) {
+  const { sessions, refresh } = useSessions();
   const [usage, setUsage] = useState<Usage | null>(null);
 
-  const refresh = () => api<SessionInfo[]>("/sessions").then(setSessions).catch(console.error);
-
   useEffect(() => {
-    refresh();
     api<Usage>("/usage").then(setUsage).catch(console.error);
-    const t = setInterval(refresh, 5000);
-    return () => clearInterval(t);
   }, []);
 
   return (
-    <div className="home">
-      <section className="card">
-        <h3>Быстрый запуск</h3>
-        <Launcher
-          onLaunched={(id) => {
-            refresh();
-            onOpen(id);
-          }}
-        />
-      </section>
+    <Page title="Главная" subtitle="Терминалы и агенты на этой машине и на подключённых серверах.">
+      <div className="home">
+        <Card title="Быстрый запуск">
+          <Launcher
+            onLaunched={(id) => {
+              refresh();
+              props.onOpen(id);
+            }}
+          />
+        </Card>
 
-      <section className="card">
-        <h3>Сессии ({sessions.length})</h3>
-        {sessions.length === 0 && <p className="muted">Пока нет запущенных сессий.</p>}
-        <ul className="list">
-          {sessions.map((s) => (
-            <li key={s.id}>
-              <span className={s.exited ? "dot off" : "dot on"} />
-              <span className="grow">{s.title}</span>
-              <button onClick={() => onOpen(s.id)}>Открыть</button>
-              <button
-                className="danger"
-                onClick={async () => {
-                  await api(`/sessions/${s.id}`, { method: "DELETE" });
-                  refresh();
-                }}
-              >
-                Остановить
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <Card title={`Сессии (${sessions.length})`}>
+          <SessionList sessions={sessions} onOpen={props.onOpen} onChanged={refresh} />
+        </Card>
 
-      <section className="card">
-        <h3>Расходы провайдеров</h3>
-        <p className="muted">
-          {usage?.note}
-          {usage?.updatedAt ? ` · обновлено ${new Date(usage.updatedAt).toLocaleString("ru-RU")}` : ""}
-        </p>
-        <ul className="list">
-          {usage?.providers.map((p) => (
-            <li key={p.id}>
-              <span className="grow">{p.name}</span>
-              {p.note && <span className="muted">{p.note}</span>}
-              <span className="muted">
-                {p.used ?? "—"} / {p.limit ?? "—"}
-                {p.unit ? ` ${p.unit}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <Card title="Расходы провайдеров">
+          {usage?.providers.length ? (
+            <>
+              <p className="muted">
+                {usage?.note}
+                {usage?.updatedAt ? ` · обновлено ${new Date(usage.updatedAt).toLocaleString("ru-RU")}` : ""}
+              </p>
+              <ul className="list">
+                {usage.providers.map((p) => (
+                  <li key={p.id}>
+                    <span className="grow">{p.name}</span>
+                    {p.note && <span className="muted">{p.note}</span>}
+                    <span className="muted">
+                      {p.used ?? "—"} / {p.limit ?? "—"}
+                      {p.unit ? ` ${p.unit}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <EmptyState title="Нет данных" hint={usage?.note ?? "Файл расходов пока не создан."} />
+          )}
+        </Card>
 
-      <section className="card wide">
-        <h3>Виджеты</h3>
-        <WidgetArea />
-      </section>
-    </div>
+        <Card title="Виджеты" className="wide">
+          <WidgetArea />
+        </Card>
+      </div>
+    </Page>
   );
 }

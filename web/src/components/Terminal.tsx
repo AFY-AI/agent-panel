@@ -35,7 +35,7 @@ export function Terminal({ sessionId }: { sessionId: string }) {
     const term = new XTerm({
       fontSize: window.matchMedia("(max-width: 768px)").matches ? 12 : 13,
       cursorBlink: true,
-      theme: { background: "#0b0e14" },
+      theme: { background: "#0a0d12" },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -118,3 +118,4 @@ export function Terminal({ sessionId }: { sessionId: string }) {
     </div>
   );
 }
+

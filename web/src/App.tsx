@@ -4,8 +4,16 @@ import { Home } from "./pages/Home";
 import { Canvas } from "./pages/Canvas";
 import { Login } from "./pages/Login";
 import { Files } from "./pages/Files";
+import { Hosts } from "./pages/Hosts";
 
-type Page = "home" | "canvas" | "files";
+type Page = "home" | "hosts" | "canvas" | "files";
+
+const PAGES: { id: Page; title: string; icon: string }[] = [
+  { id: "home", title: "Главная", icon: "◉" },
+  { id: "hosts", title: "Машины", icon: "⌂" },
+  { id: "canvas", title: "Холст", icon: "▦" },
+  { id: "files", title: "Файлы", icon: "▤" },
+];
 
 export function App() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -13,6 +21,7 @@ export function App() {
   const [openSessions, setOpenSessions] = useState<string[]>([]);
   const [filesDirty, setFilesDirty] = useState(false);
   const onDirtyChange = useCallback((dirty: boolean) => setFilesDirty(dirty), []);
+
   const goTo = (next: Page) => {
     if (page === "files" && next !== "files" && filesDirty && !window.confirm("Есть несохранённые правки. Закрыть файл?")) return;
     setPage(next);
@@ -25,7 +34,7 @@ export function App() {
       .catch((e) => setAuthed(!(e instanceof UnauthorizedError)));
   }, []);
 
-  if (authed === null) return <div className="center">Загрузка…</div>;
+  if (authed === null) return <div className="center muted">Загрузка…</div>;
   if (!authed)
     return (
       <Login
@@ -50,19 +59,11 @@ export function App() {
 
   return (
     <div className="app">
-      <nav className="topbar">
-        <strong>Agent Panel</strong>
-        <button className={page === "home" ? "active" : ""} onClick={() => goTo("home")}>
-          Главная
-        </button>
-        <button className={page === "canvas" ? "active" : ""} onClick={() => goTo("canvas")}>
-          Холст
-        </button>
-        <button className={page === "files" ? "active" : ""} onClick={() => goTo("files")}>
-          Файлы
-        </button>
+      <header className="topbar">
+        <strong className="brand">Agent Panel</strong>
         <span className="spacer" />
         <button
+          className="logout"
           onClick={() => {
             if (filesDirty && !window.confirm("Есть несохранённые правки. Выйти?")) return;
             clearToken();
@@ -71,9 +72,22 @@ export function App() {
         >
           Выйти
         </button>
+      </header>
+
+      <nav className="tabs" aria-label="Разделы">
+        {PAGES.map((item) => (
+          <button key={item.id} className={page === item.id ? "tab-link active" : "tab-link"} onClick={() => goTo(item.id)}>
+            <span className="tab-icon" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="tab-label">{item.title}</span>
+          </button>
+        ))}
       </nav>
+
       <main>
         {page === "home" && <Home onOpen={openOnCanvas} />}
+        {page === "hosts" && <Hosts onOpenSession={openOnCanvas} />}
         {page === "files" && <Files onDirtyChange={onDirtyChange} />}
         {page === "canvas" && (
           <Canvas

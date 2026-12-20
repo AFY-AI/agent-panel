@@ -7,16 +7,19 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { config, tokenIsTemporary } from "./config.js";
 import { checkToken, requireAuth } from "./auth.js";
 import { audit, readAudit } from "./audit.js";
-import { listAgents } from "./agents.js";
+import { isInstalled, listAgents } from "./agents.js";
 import { listProjects } from "./projects.js";
 import { createSession, getSession, killAll, killSession, listSessions, startReaper, touchSession } from "./sessions.js";
 import { listWidgets, providerUsage, widgetData } from "./plugins.js";
 import { fetchPage } from "./browser.js";
 import { listFiles, readFile, saveFile, createItem, moveItem, deleteItem } from "./files.js";
+import { createHost, deleteHost, listHosts, probeHost, updateHost } from "./hosts.js";
+import { requestJson, requestJsonError } from "./request-body.js";
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "100kb" }));
+app.use(requestJson);
+app.use(requestJsonError);
 
 // ---------- API (всё под токеном) ----------
 const api = express.Router();
@@ -28,14 +31,22 @@ api.use((req, res, next) => {
 });
 
 api.get("/ping", (_req, res) => res.json({ ok: true }));
+api.get("/meta", (_req, res) =>
+  res.json({
+    root: config.projectsRoot,
+    ssh: isInstalled("ssh"),
+    hostname: process.env.HOSTNAME ?? "",
+    version: process.env.npm_package_version ?? "",
+  }),
+);
 api.get("/agents", (_req, res) => res.json(listAgents()));
 api.get("/projects", (_req, res) => res.json({ root: config.projectsRoot, projects: listProjects() }));
 api.get("/sessions", (_req, res) => res.json(listSessions()));
 api.post("/sessions", (req, res) => {
   try {
-    const { agentId, project, cols, rows } = req.body ?? {};
-    const s = createSession({ agentId, project, cols, rows });
-    audit("session.create", { actor: res.locals.actor, id: s.id, agentId: s.agentId, cwd: s.cwd });
+    const { agentId, project, cols, rows, hostId, remoteDir } = req.body ?? {};
+    const s = createSession({ agentId, project, cols, rows, hostId, remoteDir });
+    audit("session.create", { actor: res.locals.actor, id: s.id, agentId: s.agentId, hostId: s.hostId, cwd: s.cwd });
     res.json({ id: s.id, title: s.title });
   } catch (err) {
     audit("session.create.fail", { actor: res.locals.actor, error: (err as Error).message });
@@ -47,6 +58,37 @@ api.delete("/sessions/:id", (req, res) => {
   audit("session.kill", { actor: res.locals.actor, id: req.params.id, ok });
   res.json({ ok });
 });
+
+// ---------- Каталог машин ----------
+// Пароль никогда не возвращается: наружу уходит только hasPassword.
+api.get("/hosts", (_req, res) => res.json(listHosts()));
+api.post("/hosts", (req, res) => {
+  try {
+    res.json(createHost(req.body ?? {}));
+  } catch (err) {
+    audit("host.create.fail", { actor: res.locals.actor });
+    res.status(400).json({ error: (err as Error).message });
+  }
+});
+api.put("/hosts/:id", (req, res) => {
+  try {
+    res.json(updateHost(req.params.id, req.body ?? {}));
+  } catch (err) {
+    audit("host.update.fail", { actor: res.locals.actor, id: req.params.id });
+    res.status(400).json({ error: (err as Error).message });
+  }
+});
+api.delete("/hosts/:id", (req, res) => {
+  const ok = deleteHost(req.params.id);
+  audit("host.delete", { actor: res.locals.actor, id: req.params.id, ok });
+  res.json({ ok });
+});
+api.post("/hosts/:id/probe", async (req, res) => {
+  const result = await probeHost(req.params.id);
+  audit("host.probe", { actor: res.locals.actor, id: req.params.id, reachable: result.reachable });
+  res.json(result);
+});
+
 // Файлы ограничены PROJECTS_ROOT. Ссылки не переходятся; ошибки не раскрывают системные пути.
 function fileAction(action: string, handler: (body: any) => unknown) {
   return (req: express.Request, res: express.Response) => {
@@ -174,4 +216,3 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     process.exit(0);
   });
 }
-

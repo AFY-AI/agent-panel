@@ -30,20 +30,18 @@ export function parseNamedTokens(input: string): NamedToken[] {
 
 // Имена файлов и папок, скрытые от файлового API (любой сегмент пути).
 // Переопределяется через FILES_DENY="имя,имя" в .env.
+// Только общие имена: всё специфичное для конкретной установки добавляется
+// через FILES_DENY в .env, а не живёт в коде.
 const defaultFilesDeny = [
   ".ssh",
-  ".hermes",
-  ".cloudflared",
   ".gnupg",
   ".aws",
   ".kube",
   ".docker",
+  ".cloudflared",
   ".env",
   ".netrc",
   ".bash_history",
-  ".atom_tunnel_token",
-  ".cf-atom-deploy-token",
-  ".instinct-token",
 ];
 const filesDeny = new Set(
   (process.env.FILES_DENY ? process.env.FILES_DENY.split(",") : defaultFilesDeny)
@@ -70,7 +68,7 @@ export const config = {
   tokens,
   port: Number(process.env.PORT ?? 8787),
   host: process.env.HOST ?? "127.0.0.1",
-  projectsRoot: path.resolve(expandHome(process.env.PROJECTS_ROOT ?? "~/gh_projects")),
+  projectsRoot: path.resolve(expandHome(process.env.PROJECTS_ROOT ?? "~/projects")),
   filesDeny,
   auditLog: path.resolve(process.env.AUDIT_LOG ?? "logs/audit.jsonl"),
   // Автоочистка сессий: простаивающие без подключённых терминалов и завершённые.
@@ -79,7 +77,14 @@ export const config = {
   // Плагины и файл с расходами провайдеров.
   pluginsDir: path.resolve(expandHome(process.env.PLUGINS_DIR ?? "plugins")),
   usageFile: path.resolve(expandHome(process.env.AGENT_PANEL_USAGE_FILE ?? "~/usage/providers.json")),
+  // Каталог машин: профили подключений и ключ шифрования сохранённых паролей.
+  hostsFile: path.resolve(expandHome(process.env.HOSTS_FILE ?? "~/.agent-panel/hosts.json")),
+  hostsKeyFile: path.resolve(expandHome(process.env.HOSTS_KEY_FILE ?? "~/.agent-panel/hosts.key")),
+  // Список агентов: файл JSON (AGENTS_FILE) или строка JSON в AGENT_PANEL_AGENTS.
+  agentsFile: process.env.AGENTS_FILE ? path.resolve(expandHome(process.env.AGENTS_FILE)) : "",
+  agentsJson: process.env.AGENT_PANEL_AGENTS ?? "",
   isProduction: process.env.NODE_ENV === "production",
 };
+
 
 

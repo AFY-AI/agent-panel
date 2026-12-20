@@ -3,7 +3,7 @@ import path from "node:path";
 import { TextDecoder } from "node:util";
 import { config } from "./config.js";
 
-const maxRead = 1024 * 1024;
+import { MAX_FILE_BYTES as maxRead } from "./file-limits.js";
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 export const filesRoot = config.projectsRoot;
 

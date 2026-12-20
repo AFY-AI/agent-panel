@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { api, type SessionInfo } from "../api";
+import { type SessionInfo } from "../api";
 import { TerminalCard, type CardRect } from "../components/TerminalCard";
 import { Terminal } from "../components/Terminal";
+import { SessionList, useSessions } from "../components/SessionList";
+import { Badge, Button, Collapsible, EmptyState } from "../components/ui";
 import { useIsMobile } from "../useIsMobile";
 
 const LAYOUT_KEY = "agent-panel-layout";
@@ -18,17 +20,14 @@ type Mode = "tabs" | "canvas";
 
 export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => void; onOpen: (id: string) => void }) {
   const mobile = useIsMobile();
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const { sessions, refresh } = useSessions();
   const [layout, setLayout] = useState<Record<string, CardRect>>(loadLayout);
   const [order, setOrder] = useState<string[]>([]);
   const [zoom, setZoom] = useState(1);
   // На телефоне по умолчанию — вкладки (один терминал на весь экран), на компьютере — холст.
   const [mode, setMode] = useState<Mode>(mobile ? "tabs" : "canvas");
   const [activeId, setActiveId] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<SessionInfo[]>("/sessions").then(setSessions).catch(console.error);
-  }, [props.sessionIds.length]);
+  const [showList, setShowList] = useState(false);
 
   useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)), [layout]);
 
@@ -40,6 +39,8 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
     mobile
       ? { x: 8, y: 8 + i * 24, w: Math.max(320, window.innerWidth - 16), h: 360 }
       : { x: 40 + i * 40, y: 40 + i * 40, w: 640, h: 380 };
+
+  const subtitle = (s: SessionInfo) => (s.exited ? "процесс завершён" : s.hostId === "local" ? "работает" : `через ${s.hostLabel}`);
 
   return (
     <div className="canvas-page">
@@ -58,19 +59,41 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
             <input type="range" min={0.3} max={1.5} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
           </label>
         )}
-        {hidden.length > 0 && (
-          <select value="" onChange={(e) => e.target.value && props.onOpen(e.target.value)}>
-            <option value="">+ сессия</option>
-            {hidden.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
-        )}
+        <span className="grow" />
+        <Button onClick={() => setShowList((v) => !v)}>Сессии ({sessions.length})</Button>
       </div>
 
-      {visible.length === 0 && <p className="muted canvas-empty">Запусти сессию на главной странице — она появится здесь.</p>}
+      {showList && (
+        <div className="canvas-sessions">
+          <SessionList
+            sessions={sessions}
+            onOpen={props.onOpen}
+            onChanged={() => {
+              refresh();
+              if (sessions.length <= 1) setShowList(false);
+            }}
+            emptyHint="Запусти сессию на главной или на экране машин."
+          />
+        </div>
+      )}
+
+      {visible.length === 0 && (
+        <EmptyState
+          title="На холсте пусто"
+          hint="Запусти сессию на главной или на экране машин — она появится здесь."
+          action={
+            hidden.length > 0 ? (
+              <div className="row-wrap">
+                {hidden.map((s) => (
+                  <Button key={s.id} onClick={() => props.onOpen(s.id)}>
+                    {s.title}
+                  </Button>
+                ))}
+              </div>
+            ) : undefined
+          }
+        />
+      )}
 
       {mode === "tabs" && visible.length > 0 && (
         <div className="tabs-view">
@@ -88,6 +111,10 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
           </div>
           {active && (
             <div className="tab-body" key={active.id}>
+              <div className="terminal-head">
+                <Badge>{active.hostLabel}</Badge>
+                <span className="muted">{subtitle(active)}</span>
+              </div>
               <Terminal sessionId={active.id} />
             </div>
           )}
@@ -104,7 +131,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 rect={layout[s.id] ?? defaultRect(i)}
                 zoom={zoom}
                 z={order.indexOf(s.id) + 1}
-                subtitle={s.exited ? "процесс завершён" : "работает"}
+                subtitle={subtitle(s)}
                 onFocus={() => setOrder((o) => [...o.filter((x) => x !== s.id), s.id])}
                 onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
                 onClose={() => props.onClose(s.id)}
