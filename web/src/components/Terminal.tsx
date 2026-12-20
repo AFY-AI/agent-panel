@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "@xterm/xterm/css/xterm.css";
 import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { getToken, wsUrl } from "../api";
@@ -17,6 +18,12 @@ const KEYS: { label: string; data: string }[] = [
   { label: "^L", data: "\x0c" },
 ];
 
+// Большая вставка уходит кусками: pty не любит, когда в него за один раз
+// выливают сотни килобайт, а строка в каноническом режиме ограничена 4096 байтами.
+const CHUNK = 4096;
+const CHUNK_DELAY_MS = 8;
+const RECONNECT_DELAYS_MS = [500, 1500, 3000, 6000];
+
 // Один терминал = одно WebSocket-соединение к сессии на сервере.
 export function Terminal({ sessionId }: { sessionId: string }) {
   const mobile = useIsMobile();
@@ -24,11 +31,36 @@ export function Terminal({ sessionId }: { sessionId: string }) {
   const wsRef = useRef<WebSocket | null>(null);
   const termRef = useRef<XTerm | null>(null);
   const ctrlRef = useRef(false);
+  const queueRef = useRef<string[]>([]);
+  const pumpingRef = useRef(false);
   const [ctrl, setCtrl] = useState(false);
 
+  const pump = () => {
+    if (pumpingRef.current) return;
+    pumpingRef.current = true;
+    const step = () => {
+      const ws = wsRef.current;
+      const next = queueRef.current.shift();
+      if (next === undefined) {
+        pumpingRef.current = false;
+        return;
+      }
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        queueRef.current.unshift(next);
+        pumpingRef.current = false;
+        return;
+      }
+      ws.send(JSON.stringify({ type: "input", data: next }));
+      if (queueRef.current.length) setTimeout(step, CHUNK_DELAY_MS);
+      else pumpingRef.current = false;
+    };
+    step();
+  };
+
   const send = (data: string) => {
-    const ws = wsRef.current;
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "input", data }));
+    if (!data) return;
+    for (let i = 0; i < data.length; i += CHUNK) queueRef.current.push(data.slice(i, i + CHUNK));
+    pump();
   };
 
   useEffect(() => {
@@ -42,21 +74,50 @@ export function Terminal({ sessionId }: { sessionId: string }) {
     term.open(hostRef.current!);
     termRef.current = term;
 
-    const ws = new WebSocket(wsUrl());
-    wsRef.current = ws;
-    const sendResize = () =>
-      ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+    let closed = false;
+    let attempt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let exited = false;
 
-    ws.onopen = () => {
-      ws.send(JSON.stringify({ type: "auth", token: getToken(), sessionId }));
-      sendResize();
+    const connect = () => {
+      const ws = new WebSocket(wsUrl());
+      wsRef.current = ws;
+      const sendResize = () =>
+        ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+
+      ws.onopen = () => {
+        attempt = 0;
+        ws.send(JSON.stringify({ type: "auth", token: getToken(), sessionId }));
+        sendResize();
+        pump();
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "output") term.write(msg.data);
+        if (msg.type === "exit") {
+          exited = true;
+          term.write(`\r\n\x1b[33m[процесс завершён, код ${msg.code}]\x1b[0m\r\n`);
+        }
+      };
+      ws.onclose = (ev) => {
+        if (closed || exited) {
+          if (!exited) term.write(`\r\n\x1b[31m[соединение закрыто: ${ev.reason || ev.code}]\x1b[0m\r\n`);
+          return;
+        }
+        // Сокет могли прибить молча (мобильная сеть, прокси, спящий ноутбук).
+        // Переподключаемся сами: сервер при подключении отдаст весь scrollback.
+        if (attempt >= RECONNECT_DELAYS_MS.length) {
+          term.write(`\r\n\x1b[31m[соединение потеряно, переподключение не удалось]\x1b[0m\r\n`);
+          return;
+        }
+        term.write(`\r\n\x1b[33m[соединение потеряно, переподключаюсь…]\x1b[0m\r\n`);
+        const delay = RECONNECT_DELAYS_MS[attempt++];
+        retryTimer = setTimeout(() => {
+          if (!closed) connect();
+        }, delay);
+      };
     };
-    ws.onmessage = (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.type === "output") term.write(msg.data);
-      if (msg.type === "exit") term.write(`\r\n\x1b[33m[процесс завершён, код ${msg.code}]\x1b[0m\r\n`);
-    };
-    ws.onclose = (ev) => term.write(`\r\n\x1b[31m[соединение закрыто: ${ev.reason || ev.code}]\x1b[0m\r\n`);
+    connect();
 
     const sub = term.onData((data) => {
       // Экранная кнопка Ctrl: следующая буква уходит как Ctrl+буква.
@@ -65,14 +126,15 @@ export function Terminal({ sessionId }: { sessionId: string }) {
         ctrlRef.current = false;
         setCtrl(false);
       }
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "input", data }));
+      send(data);
     });
 
     // Подгоняем размер терминала под контейнер (поворот экрана, клавиатура, изменение карточки).
     const ro = new ResizeObserver(() => {
       try {
         fit.fit();
-        sendResize();
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
       } catch {
         /* контейнер скрыт */
       }
@@ -80,9 +142,11 @@ export function Terminal({ sessionId }: { sessionId: string }) {
     ro.observe(hostRef.current!);
 
     return () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
       ro.disconnect();
       sub.dispose();
-      ws.close();
+      wsRef.current?.close();
       term.dispose();
     };
   }, [sessionId]);
@@ -118,4 +182,3 @@ export function Terminal({ sessionId }: { sessionId: string }) {
     </div>
   );
 }
-

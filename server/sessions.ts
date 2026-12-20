@@ -167,7 +167,24 @@ export function touchSession(id: string) {
 export function killSession(id: string): boolean {
   const s = sessions.get(id);
   if (!s) return false;
-  if (!s.exited) s.pty.kill();
+  if (!s.exited) {
+    const pid = s.pty.pid;
+    s.pty.kill();
+    // Если в терминале висит незакрытая команда, одного SIGHUP оболочке мало:
+    // дочерний процесс держит pty и сессия остаётся живой. Добиваем группу.
+    setTimeout(() => {
+      if (s.exited || !sessions.has(id)) return;
+      try {
+        process.kill(-pid, "SIGKILL");
+      } catch {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          /* процесс уже умер */
+        }
+      }
+    }, 2000).unref();
+  }
   sessions.delete(id);
   return true;
 }

@@ -173,6 +173,25 @@ wss.on("connection", (ws: WebSocket, req) => {
       clearTimeout(authTimer);
       audit("ws.attach", { actor, sessionId: session.id });
 
+      // Keep-alive: прокси и мобильные сети молча роняют простаивающие сокеты.
+      // Пингуем каждые 30 с и закрываем соединение, если клиент не ответил дважды.
+      let alive = true;
+      const pingTimer = setInterval(() => {
+        if (!alive) {
+          ws.terminate();
+          return;
+        }
+        alive = false;
+        try {
+          ws.ping();
+        } catch {
+          /* сокет уже закрыт */
+        }
+      }, 30_000);
+      ws.on("pong", () => {
+        alive = true;
+      });
+
       if (session.scrollback) ws.send(JSON.stringify({ type: "output", data: session.scrollback }));
       if (session.exited) ws.send(JSON.stringify({ type: "exit", code: session.exitCode }));
 
@@ -181,6 +200,7 @@ wss.on("connection", (ws: WebSocket, req) => {
       session.listeners.add(onData);
       session.exitListeners.add(onExit);
       ws.on("close", () => {
+        clearInterval(pingTimer);
         session.listeners.delete(onData);
         session.exitListeners.delete(onExit);
       });

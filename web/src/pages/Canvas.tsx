@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { type SessionInfo } from "../api";
 import { TerminalCard, type CardRect } from "../components/TerminalCard";
-import { Terminal } from "../components/Terminal";
+import { TerminalLazy } from "../components/TerminalLazy";
 import { SessionList, useSessions } from "../components/SessionList";
 import { Badge, Button, Card, EmptyState } from "../components/ui";
 import { useIsMobile } from "../useIsMobile";
@@ -128,7 +128,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 <Badge>{active.hostLabel}</Badge>
                 <span className="muted">{subtitle(active)}</span>
               </div>
-              <Terminal sessionId={active.id} />
+              <TerminalLazy sessionId={active.id} />
             </div>
           )}
         </div>
@@ -148,7 +148,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
                 onClose={() => props.onClose(s.id)}
               >
-                <Terminal sessionId={s.id} />
+                <TerminalLazy sessionId={s.id} />
               </TerminalCard>
             ))}
           </div>
