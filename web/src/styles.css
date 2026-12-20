@@ -121,7 +121,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .tab-link.active { color: var(--text); background: var(--panel-2); border-color: var(--border); }
 .tab-icon { font-size: 14px; }
 
-main { min-height: 0; overflow: auto; }
+main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 
 @media (min-width: 769px) {
   .app {
