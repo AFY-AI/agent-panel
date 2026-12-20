@@ -115,7 +115,7 @@ export function Hosts(props: { onOpenSession: (id: string) => void }) {
               <div className="host-head">
                 <div className="host-title">
                   <strong>{host.label}</strong>
-                  {host.local && <Badge tone="ok">эта машина</Badge>}
+                  {host.local && <Badge tone="ok">локально</Badge>}
                   {!host.local && <Badge>{host.auth === "password" ? "пароль" : host.auth === "agent" ? "ssh-agent" : "ключ"}</Badge>}
                 </div>
                 <span className="muted host-address">{host.local ? host.host : `${host.user}@${host.host}:${host.port}`}</span>
@@ -137,11 +137,13 @@ export function Hosts(props: { onOpenSession: (id: string) => void }) {
                 <Button variant="primary" busy={busy === host.id} onClick={() => connect(host, "shell")}>
                   Терминал
                 </Button>
-                {agents.filter((a) => a.id !== "shell").map((agent) => (
-                  <Button key={agent.id} onClick={() => connect(host, agent.id)}>
-                    {agent.name}
-                  </Button>
-                ))}
+                {agents
+                  .filter((a) => a.id !== "shell" && (host.local ? a.installed : true))
+                  .map((agent) => (
+                    <Button key={agent.id} onClick={() => connect(host, agent.id)}>
+                      {agent.name}
+                    </Button>
+                  ))}
                 {!host.local && <Button onClick={() => probe(host)}>Проверить</Button>}
                 {!host.local && (
                   <Button

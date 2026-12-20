@@ -21,7 +21,7 @@ export interface WidgetInfo {
   id: string;
   name: string;
   description: string;
-  status: "ready" | "stub";
+  status: "ready";
   source: "core" | "plugin";
 }
 
@@ -120,3 +120,4 @@ export function providerUsage() {
     providers: [],
   };
 }
+

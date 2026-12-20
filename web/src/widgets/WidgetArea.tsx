@@ -14,7 +14,6 @@ interface WidgetInfo {
   id: string;
   name: string;
   description: string;
-  status: "ready" | "stub";
 }
 
 export function WidgetArea() {
@@ -28,9 +27,7 @@ export function WidgetArea() {
         const C = REGISTRY[w.id];
         return (
           <div key={w.id} className="widget">
-            <div className="widget-title">
-              {w.name} {w.status === "stub" && <span className="badge">заглушка</span>}
-            </div>
+            <div className="widget-title">{w.name}</div>
             {C ? <C /> : <PluginWidget id={w.id} description={w.description} />}
           </div>
         );
@@ -75,3 +72,4 @@ function AuditWidget() {
     </ul>
   );
 }
+
