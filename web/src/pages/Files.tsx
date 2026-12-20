@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { Button, Card, Collapsible, EmptyState, Notice, Page } from "../components/ui";
+import { IconFile, IconFolder } from "../components/icons";
 import { formatSize, groupEntries, isTextFile, type FileEntry } from "../lib/fileGroups";
 
 type Listing = { root: string; path: string; entries: FileEntry[] };
@@ -261,7 +262,7 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
                   <li key={entry.path}>
                     <button className="file-entry" onClick={() => open(entry)}>
                       <span className="file-icon" aria-hidden="true">
-                        {entry.kind === "directory" ? "▣" : entry.kind === "file" ? "▤" : "↗"}
+                        {entry.kind === "directory" ? <IconFolder /> : entry.kind === "file" ? <IconFile size={16} /> : "↗"}
                       </span>
                       <span className="file-name">{entry.name}</span>
                       {entry.kind === "file" && <span className="file-size muted">{formatSize(entry.size)}</span>}

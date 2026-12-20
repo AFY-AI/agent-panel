@@ -64,7 +64,7 @@ export function App() {
         <strong className="brand">Agent Panel</strong>
         <span className="spacer" />
         <button
-          className="logout"
+          className="logout logout-mobile"
           onClick={() => {
             if (filesDirty && !window.confirm("Есть несохранённые правки. Выйти?")) return;
             clearToken();
@@ -87,6 +87,16 @@ export function App() {
             </button>
           );
         })}
+        <button
+          className="logout logout-desktop"
+          onClick={() => {
+            if (filesDirty && !window.confirm("Есть несохранённые правки. Выйти?")) return;
+            clearToken();
+            setAuthed(false);
+          }}
+        >
+          Выйти
+        </button>
       </nav>
 
       <main>
