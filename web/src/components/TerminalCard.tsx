@@ -18,6 +18,8 @@ export function TerminalCard(props: {
   onClose: () => void;
   z: number;
   subtitle?: string;
+  /** Действие в заголовке карточки (например, кнопка подстановки пароля). */
+  headerAction?: ReactNode;
   children: ReactNode;
 }) {
   const { rect, zoom } = props;
@@ -55,6 +57,11 @@ export function TerminalCard(props: {
       <div className="term-card-header" onPointerDown={begin("move")} onPointerMove={move} onPointerUp={end}>
         {props.badge && <span className="badge">{props.badge}</span>}
         <span className="grow">{props.title}</span>
+        {props.headerAction && (
+          <span className="term-card-action" onPointerDown={(e) => e.stopPropagation()}>
+            {props.headerAction}
+          </span>
+        )}
         <button onPointerDown={(e) => e.stopPropagation()} onClick={props.onClose} title="Скрыть с холста">
           ×
         </button>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { type SessionInfo } from "../api";
+import { type SessionInfo, api } from "../api";
 import { TerminalCard, type CardRect } from "../components/TerminalCard";
 import { TerminalLazy } from "../components/TerminalLazy";
 import { SessionList, useSessions } from "../components/SessionList";
-import { Badge, Button, Card, EmptyState } from "../components/ui";
+import { Badge, Button, Card, EmptyState, Notice } from "../components/ui";
 import { useIsMobile } from "../useIsMobile";
 
 const LAYOUT_KEY = "agent-panel-layout";
@@ -28,6 +28,23 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
   const [mode, setMode] = useState<Mode>(mobile ? "tabs" : "canvas");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // Пароль ssh подставляется только по кнопке и только если он реально сохранён у машины.
+  const injectPassword = async (id: string) => {
+    setNotice("");
+    try {
+      await api(`/sessions/${id}/password`, { method: "POST" });
+    } catch (e) {
+      setNotice((e as Error).message);
+    }
+  };
+  const passwordButton = (s: SessionInfo) =>
+    s.passwordAvailable && !s.exited ? (
+      <Button onClick={() => injectPassword(s.id)} title="Подставить сохранённый пароль ssh">
+        Подставить пароль
+      </Button>
+    ) : null;
 
   useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)), [layout]);
 
@@ -73,6 +90,8 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
           </Button>
         </div>
       </header>
+
+      {notice && <Notice tone="error">{notice}</Notice>}
 
       {showList && (
         <Card className="canvas-sessions">
@@ -127,6 +146,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
               <div className="terminal-head">
                 <Badge>{active.hostLabel}</Badge>
                 <span className="muted">{subtitle(active)}</span>
+                {passwordButton(active)}
               </div>
               <TerminalLazy sessionId={active.id} />
             </div>
@@ -144,6 +164,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 zoom={zoom}
                 z={order.indexOf(s.id) + 1}
                 subtitle={subtitle(s)}
+                headerAction={passwordButton(s)}
                 onFocus={() => setOrder((o) => [...o.filter((x) => x !== s.id), s.id])}
                 onChange={(r) => setLayout((l) => ({ ...l, [s.id]: r }))}
                 onClose={() => props.onClose(s.id)}

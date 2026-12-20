@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type AgentInfo, type HostInfo, type HostPayload, type ProbeResult } from "../api";
-import { Badge, Button, Card, EmptyState, Field, Notice, Page } from "../components/ui";
+import { Badge, Button, Card, EmptyState, Field, LoadError, Notice, Page } from "../components/ui";
 
 const EMPTY: HostPayload = { label: "", host: "", port: 22, user: "", auth: "key", keyPath: "~/.ssh/id_ed25519" };
 
@@ -25,17 +25,27 @@ export function Hosts(props: { onOpenSession: (id: string) => void }) {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [probes, setProbes] = useState<Record<string, ProbeResult | "pending">>({});
   const [busy, setBusy] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   const load = () =>
     api<HostInfo[]>("/hosts")
       .then(setHosts)
       .catch((e) => setNotice({ tone: "error", text: (e as Error).message }));
 
+  const loadSupport = useCallback(() => {
+    setLoadError("");
+    Promise.all([api<AgentInfo[]>("/agents"), api<{ ssh: boolean }>("/meta")])
+      .then(([agentList, metaInfo]) => {
+        setAgents(agentList);
+        setMeta(metaInfo);
+      })
+      .catch((e) => setLoadError((e as Error).message));
+  }, []);
+
   useEffect(() => {
     load();
-    api<AgentInfo[]>("/agents").then(setAgents).catch(console.error);
-    api<{ ssh: boolean }>("/meta").then(setMeta).catch(console.error);
-  }, []);
+    loadSupport();
+  }, [loadSupport]);
 
   async function connect(host: HostInfo, agentId = "shell") {
     setBusy(host.id);
@@ -82,6 +92,7 @@ export function Hosts(props: { onOpenSession: (id: string) => void }) {
       actions={<Button variant="primary" onClick={() => { setCreating(true); setEditing(null); }}>Добавить машину</Button>}
     >
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      {loadError && <LoadError message={`Не удалось загрузить список агентов: ${loadError}`} onRetry={loadSupport} />}
       {meta && !meta.ssh && (
         <Notice tone="error">
           На сервере не найден ssh. Установи openssh-client — без него подключение к другим машинам работать не будет.

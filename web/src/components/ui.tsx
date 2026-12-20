@@ -120,6 +120,12 @@ export function Collapsible(props: {
   );
 }
 
-export function Spinner({ label = "Загрузка…" }: { label?: string }) {
-  return <p className="muted">{label}</p>;
+/** Ошибка загрузки блока: текст и кнопка повтора вместо пустого места. */
+export function LoadError(props: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="load-error" role="alert">
+      <span className="load-error-text">{props.message}</span>
+      {props.onRetry && <Button onClick={props.onRetry}>Повторить</Button>}
+    </div>
+  );
 }

@@ -8,13 +8,14 @@ import { config } from "./config.js";
 import { LOCAL_HOST_ID, getHost, hostPassword, markHostUsed, shellQuote, sshInvocation, type HostRecord } from "./hosts.js";
 
 const SCROLLBACK_LIMIT = 200_000; // символов вывода, которые храним для переподключения
-const PASSWORD_PROMPT_MS = 60_000; // сколько ждём приглашение ssh на ввод пароля
 
 export interface Session {
   id: string;
   agentId: string;
   hostId: string;
   hostLabel: string;
+  /** У машины сохранён пароль, который можно подставить кнопкой. */
+  passwordAvailable: boolean;
   title: string;
   cwd: string;
   createdAt: string;
@@ -71,14 +72,13 @@ function remoteSession(opts: CreateSessionOptions, rec: HostRecord) {
     hostLabel: rec.label,
     title: `${agent.name} · ${rec.label}`,
     remote: true,
-    password: rec.auth === "password" ? hostPassword(rec.id) : null,
-    remoteCommand,
   };
 }
 
 export function createSession(opts: CreateSessionOptions): Session {
   const hostId = opts.hostId && opts.hostId !== LOCAL_HOST_ID ? opts.hostId : LOCAL_HOST_ID;
-  let plan: ReturnType<typeof localSession> & { remote?: boolean; password?: string | null; remoteCommand?: string };
+  let plan: ReturnType<typeof localSession> & { remote?: boolean };
+  let passwordAvailable = false;
 
   if (hostId === LOCAL_HOST_ID) {
     plan = localSession(opts);
@@ -86,7 +86,9 @@ export function createSession(opts: CreateSessionOptions): Session {
     const rec = getHost(hostId);
     if (!rec) throw new Error("Машина не найдена в каталоге");
     plan = remoteSession(opts, rec);
-    if (plan.remote && rec.auth === "password" && !plan.password) {
+    // Пароль больше не подставляется сам: только по кнопке в интерфейсе терминала.
+    passwordAvailable = rec.auth === "password" && hostPassword(rec.id) !== null;
+    if (rec.auth === "password" && !passwordAvailable) {
       // Профиль есть, а пароль не расшифровывается (потерян ключ шифрования).
       // Подключение всё равно даём: пароль можно ввести руками в терминале.
       console.warn(`host ${rec.id}: сохранённый пароль недоступен, потребуется ввод вручную`);
@@ -108,6 +110,7 @@ export function createSession(opts: CreateSessionOptions): Session {
     agentId: opts.agentId,
     hostId: plan.hostId,
     hostLabel: plan.hostLabel,
+    passwordAvailable,
     title: plan.title,
     cwd: plan.cwd,
     createdAt: new Date().toISOString(),
@@ -119,28 +122,10 @@ export function createSession(opts: CreateSessionOptions): Session {
     exitListeners: new Set(),
   };
 
-  // Пароль из каталога подставляем в приглашение ssh один раз и только в начале
-  // сессии. Дальше всё как в обычном терминале: спросит ещё раз — значит, вводим руками.
-  let passwordPending = !!plan.password;
-  const passwordDeadline = Date.now() + PASSWORD_PROMPT_MS;
-  const passwordWatch = (data: string) => {
-    if (!passwordPending || !plan.password) return;
-    if (Date.now() > passwordDeadline) {
-      passwordPending = false;
-      return;
-    }
-    if (/[Pp]assword:\s*$/.test(data)) {
-      passwordPending = false;
-      proc.write(plan.password + "\r");
-      audit("session.password.auto", { id: session.id, hostId: plan.hostId });
-    }
-  };
-
   proc.onData((data) => {
     session.lastActivityAt = Date.now();
     session.scrollback = (session.scrollback + data).slice(-SCROLLBACK_LIMIT);
     session.listeners.forEach((fn) => fn(data));
-    passwordWatch(data);
   });
   proc.onExit(({ exitCode }) => {
     session.exited = true;
@@ -162,6 +147,22 @@ export function getSession(id: string) {
 export function touchSession(id: string) {
   const s = sessions.get(id);
   if (s) s.lastActivityAt = Date.now();
+}
+
+// Подстановка сохранённого пароля — только по явному действию пользователя
+// (кнопка в карточке терминала). Никакой автоматики по приглашению «Password:».
+export function injectPassword(id: string): { ok: boolean; reason?: string } {
+  const s = sessions.get(id);
+  if (!s) return { ok: false, reason: "Сессия не найдена" };
+  if (s.exited) return { ok: false, reason: "Сессия уже завершена" };
+  if (s.hostId === LOCAL_HOST_ID) return { ok: false, reason: "У этой машины нет сохранённого пароля" };
+  const rec = getHost(s.hostId);
+  if (!rec || rec.auth !== "password") return { ok: false, reason: "У машины не сохранён пароль" };
+  const password = hostPassword(rec.id);
+  if (!password) return { ok: false, reason: "Сохранённый пароль недоступен, введи его в терминале" };
+  s.pty.write(password + "\r");
+  audit("session.password.inject", { id: s.id, hostId: s.hostId });
+  return { ok: true };
 }
 
 export function killSession(id: string): boolean {
@@ -190,11 +191,12 @@ export function killSession(id: string): boolean {
 }
 
 export function listSessions() {
-  return [...sessions.values()].map(({ id, agentId, hostId, hostLabel, title, cwd, createdAt, exited, exitCode }) => ({
+  return [...sessions.values()].map(({ id, agentId, hostId, hostLabel, passwordAvailable, title, cwd, createdAt, exited, exitCode }) => ({
     id,
     agentId,
     hostId,
     hostLabel,
+    passwordAvailable,
     title,
     cwd,
     createdAt,

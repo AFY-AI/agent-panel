@@ -61,7 +61,7 @@ function extension(name: string): string {
   return index > 0 ? clean.slice(index + 1) : "";
 }
 
-export function isSystemEntry(entry: FileEntry): boolean {
+function isSystemEntry(entry: FileEntry): boolean {
   const name = entry.name.toLowerCase();
   if (SYSTEM_NAMES.has(name)) return true;
   if (name.startsWith(".")) return true;

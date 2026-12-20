@@ -206,6 +206,10 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 .notice.ok { color: var(--ok); border-color: rgba(78, 201, 138, 0.35); }
 .notice.error { color: var(--danger); border-color: rgba(239, 107, 99, 0.35); }
 
+/* Ошибка загрузки блока: текст и кнопка повтора вместо пустого места. */
+.load-error { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; border: 1px solid rgba(239, 107, 99, 0.35); background: rgba(239, 107, 99, 0.08); color: var(--danger); }
+.load-error-text { flex: 1 1 220px; }
+
 .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .empty strong { font-weight: 600; }
 .empty p { margin: 0; font-size: 13px; }
@@ -325,6 +329,8 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 .term-card { position: absolute; display: flex; flex-direction: column; background: #0a0d12; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
 .term-card-header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); cursor: move; user-select: none; font-size: 13px; touch-action: none; }
 .term-card-header button { padding: 0 8px; background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+.term-card-action { display: flex; align-items: center; }
+.term-card-action .btn { padding: 2px 8px; font-size: 12px; }
 .term-card-body { flex: 1; min-height: 0; padding: 4px; }
 .term-card-content { display: flex; flex: 1; min-height: 0; }
 .term-card-resize { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--muted) 50%); }

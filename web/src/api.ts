@@ -33,6 +33,8 @@ export interface SessionInfo {
   agentId: string;
   hostId: string;
   hostLabel: string;
+  /** У машины сохранён пароль: в терминале показываем кнопку подстановки. */
+  passwordAvailable: boolean;
   title: string;
   cwd: string;
   createdAt: string;

@@ -16,6 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
+import { CORE_WIDGETS as CORE_WIDGET_DEFS } from "./widgets.js";
 
 export interface WidgetInfo {
   id: string;
@@ -34,11 +35,14 @@ interface PluginManifest {
   file?: string;
 }
 
-const CORE_WIDGETS: WidgetInfo[] = [
-  { id: "clock", name: "Часы", description: "Пример простого виджета", status: "ready", source: "core" },
-  { id: "audit", name: "Журнал действий", description: "Последние события из audit.jsonl", status: "ready", source: "core" },
-  { id: "browser", name: "Браузер агента", description: "Чтение публичных веб-страниц с сервера (без JS)", status: "ready", source: "core" },
-];
+// Список core-виджетов живёт в server/widgets.ts — один на сервер и фронтенд.
+const CORE_WIDGETS: WidgetInfo[] = CORE_WIDGET_DEFS.map((widget) => ({
+  id: widget.id,
+  name: widget.name,
+  description: widget.description,
+  status: "ready" as const,
+  source: "core" as const,
+}));
 
 function pluginDirs(): string[] {
   try {

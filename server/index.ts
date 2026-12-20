@@ -9,7 +9,7 @@ import { checkToken, requireAuth } from "./auth.js";
 import { audit, readAudit } from "./audit.js";
 import { isInstalled, listAgents } from "./agents.js";
 import { listProjects } from "./projects.js";
-import { createSession, getSession, killAll, killSession, listSessions, startReaper, touchSession } from "./sessions.js";
+import { createSession, getSession, injectPassword, killAll, killSession, listSessions, startReaper, touchSession } from "./sessions.js";
 import { listWidgets, providerUsage, widgetData } from "./plugins.js";
 import { fetchPage } from "./browser.js";
 import { listFiles, readFile, saveFile, createItem, moveItem, deleteItem } from "./files.js";
@@ -18,6 +18,32 @@ import { requestJson, requestJsonError } from "./request-body.js";
 
 const app = express();
 app.disable("x-powered-by");
+
+// Заголовки безопасности на всё, что отдаёт панель.
+// CSP без inline-скриптов: сборка Vite подключает только внешние файлы.
+// style-src с 'unsafe-inline' нужен xterm: он расставляет инлайн-стили на элементах.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' ws: wss:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+app.use((_req, res, next) => {
+  res.setHeader("Content-Security-Policy", CSP);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  next();
+});
+
 app.use(requestJson);
 app.use(requestJsonError);
 
@@ -58,10 +84,28 @@ api.delete("/sessions/:id", (req, res) => {
   audit("session.kill", { actor: res.locals.actor, id: req.params.id, ok });
   res.json({ ok });
 });
+// Подстановка сохранённого пароля ssh — только по явному нажатию в терминале.
+api.post("/sessions/:id/password", (req, res) => {
+  const result = injectPassword(req.params.id);
+  if (!result.ok) {
+    audit("session.password.inject.fail", { actor: res.locals.actor, id: req.params.id });
+    res.status(400).json({ error: result.reason ?? "Не удалось подставить пароль" });
+    return;
+  }
+  res.json({ ok: true });
+});
 
 // ---------- Каталог машин ----------
 // Пароль никогда не возвращается: наружу уходит только hasPassword.
-api.get("/hosts", (_req, res) => res.json(listHosts()));
+api.get("/hosts", (_req, res) => {
+  try {
+    res.json(listHosts());
+  } catch (err) {
+    // Битый файл каталога: показываем причину и ничего не перезаписываем.
+    audit("host.list.fail", { actor: res.locals.actor });
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
 api.post("/hosts", (req, res) => {
   try {
     res.json(createHost(req.body ?? {}));
@@ -144,7 +188,27 @@ if (config.isProduction && fs.existsSync(webDir)) {
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: "/ws" });
 
+// Браузер присылает Origin при открытии WebSocket. Пускаем только свой источник:
+// чужой сайт не сможет открыть сокет к панели, даже зная токен.
+function originAllowed(origin: string, host: string | undefined): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (config.extraOrigins.includes(parsed.origin.toLowerCase())) return true;
+  if (!host) return false;
+  return parsed.host.toLowerCase() === host.toLowerCase();
+}
+
 wss.on("connection", (ws: WebSocket, req) => {
+  const origin = req.headers.origin;
+  if (origin && !originAllowed(origin, req.headers.host)) {
+    audit("ws.origin.reject", { origin, host: req.headers.host ?? "" });
+    ws.close(4003, "origin not allowed");
+    return;
+  }
   let authed = false;
   let actor: string | null = null;
   const authTimer = setTimeout(() => !authed && ws.close(4001, "auth timeout"), 5000);

@@ -3,7 +3,9 @@ import crypto from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 
-function expandHome(p: string): string {
+// Единственная реализация на весь сервер: иначе пути с ~ начинают
+// раскрываться по-разному в config и в hosts.
+export function expandHome(p: string): string {
   return p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p;
 }
 
@@ -71,6 +73,14 @@ export const config = {
   projectsRoot: path.resolve(expandHome(process.env.PROJECTS_ROOT ?? "~/projects")),
   filesDeny,
   auditLog: path.resolve(process.env.AUDIT_LOG ?? "logs/audit.jsonl"),
+  // Журнал не растёт бесконечно: при достижении лимита файл уезжает в .1, .2, .3.
+  auditMaxBytes: numSetting(process.env.AUDIT_MAX_BYTES, 5 * 1024 * 1024),
+  auditKeepFiles: numSetting(process.env.AUDIT_KEEP_FILES, 3),
+  // Дополнительные источники, которым разрешено открывать WebSocket панели.
+  extraOrigins: (process.env.AGENT_PANEL_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim().toLowerCase())
+    .filter(Boolean),
   // Автоочистка сессий: простаивающие без подключённых терминалов и завершённые.
   sessionIdleTtlMin: numSetting(process.env.SESSION_IDLE_TTL_MIN, 12 * 60),
   sessionExitedTtlMin: numSetting(process.env.SESSION_EXITED_TTL_MIN, 10),

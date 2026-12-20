@@ -1,10 +1,12 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { api } from "../api";
+import { LoadError } from "../components/ui";
 import { BrowserWidget } from "../components/BrowserWidget";
+import { type CoreWidgetId } from "../../../server/widgets";
 
-// Реестр виджетов. Чтобы добавить виджет: напиши компонент и добавь его сюда
-// (и в список на сервере: server/plugins.ts).
-const REGISTRY: Record<string, ComponentType> = {
+// Список core-виджетов один на сервер и фронтенд — server/widgets.ts.
+// Здесь только компоненты: тип Record<CoreWidgetId, ...> не даст забыть ни один.
+const REGISTRY: Record<CoreWidgetId, ComponentType> = {
   clock: ClockWidget,
   audit: AuditWidget,
   browser: BrowserWidget,
@@ -18,14 +20,23 @@ interface WidgetInfo {
 
 export function WidgetArea() {
   const [widgets, setWidgets] = useState<WidgetInfo[]>([]);
-  useEffect(() => {
-    api<WidgetInfo[]>("/widgets").then(setWidgets).catch(console.error);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    api<WidgetInfo[]>("/widgets")
+      .then(setWidgets)
+      .catch((e) => setError((e as Error).message));
   }, []);
+
+  useEffect(load, [load]);
+
+  if (error) return <LoadError message={`Не удалось загрузить виджеты: ${error}`} onRetry={load} />;
   if (widgets.length === 0) return null;
   return (
     <div className="widgets">
       {widgets.map((w) => {
-        const C = REGISTRY[w.id];
+        const C = REGISTRY[w.id as CoreWidgetId];
         return (
           <div key={w.id} className="widget">
             <div className="widget-title">{w.name}</div>
@@ -40,9 +51,18 @@ export function WidgetArea() {
 // Виджет-плагин без своего React-компонента: показывает данные из /api/widgets/<id>.
 function PluginWidget({ id, description }: { id: string; description: string }) {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
-  useEffect(() => {
-    api<Record<string, unknown>>(`/widgets/${id}`).then(setData).catch(console.error);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    api<Record<string, unknown>>(`/widgets/${id}`)
+      .then(setData)
+      .catch((e) => setError((e as Error).message));
   }, [id]);
+
+  useEffect(load, [load]);
+
+  if (error) return <LoadError message={`Виджет не загрузился: ${error}`} onRetry={load} />;
   if (!data) return <p className="muted">{description}</p>;
   if (typeof data.text === "string") return <p>{data.text}</p>;
   if (data.data !== undefined && data.data !== null) return <pre className="plugin-data">{JSON.stringify(data.data, null, 2)}</pre>;
@@ -69,6 +89,7 @@ const LABELS: Record<string, string> = {
   "session.create": "сессия запущена",
   "session.kill": "сессия остановлена",
   "session.reap": "сессия закрыта по таймауту",
+  "session.password.inject": "пароль подставлен",
   "file.save": "файл сохранён",
   "file.create": "создан файл или папка",
   "file.delete": "удаление файла",
@@ -79,6 +100,7 @@ const LABELS: Record<string, string> = {
   "host.probe": "проверка машины",
   "auth.fail": "неудачный вход",
   "ws.auth.fail": "неудачный вход в терминал",
+  "ws.origin.reject": "отклонено чужое подключение",
   "server.start": "панель запущена",
   "browser.fetch": "чтение страницы",
 };
@@ -108,9 +130,18 @@ function group(rows: { action?: unknown; ts?: unknown }[]): Row[] {
 
 function AuditWidget() {
   const [rows, setRows] = useState<{ action?: unknown; ts?: unknown }[]>([]);
-  useEffect(() => {
-    api<{ action?: unknown; ts?: unknown }[]>("/audit?limit=60").then(setRows).catch(console.error);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    api<{ action?: unknown; ts?: unknown }[]>("/audit?limit=60")
+      .then(setRows)
+      .catch((e) => setError((e as Error).message));
   }, []);
+
+  useEffect(load, [load]);
+
+  if (error) return <LoadError message={`Журнал не загрузился: ${error}`} onRetry={load} />;
   const items = group(rows);
   if (items.length === 0) return <p className="muted">Пока ничего не происходило.</p>;
   return (
@@ -125,3 +156,4 @@ function AuditWidget() {
     </ul>
   );
 }
+

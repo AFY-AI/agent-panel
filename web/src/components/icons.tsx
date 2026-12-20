@@ -59,12 +59,3 @@ export function IconFolder({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
-
-export function IconDoc({ size = 16 }: { size?: number }) {
-  return (
-    <svg {...base(size)}>
-      <path d="M7 3.9h6.6l3.4 3.4v12.8H7z" />
-      <path d="M13.4 4v3.5h3.5" />
-    </svg>
-  );
-}

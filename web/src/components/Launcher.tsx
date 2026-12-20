@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type AgentInfo, type HostInfo } from "../api";
-import { Button, Field, Notice } from "./ui";
+import { Button, Field, LoadError, Notice } from "./ui";
 
 interface Projects {
   root: string;
@@ -17,13 +17,21 @@ export function Launcher(props: { onLaunched: (id: string) => void; fixedHostId?
   const [project, setProject] = useState("");
   const [remoteDir, setRemoteDir] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    api<AgentInfo[]>("/agents").then(setAgents).catch(console.error);
-    api<HostInfo[]>("/hosts").then(setHosts).catch(console.error);
-    api<Projects>("/projects").then(setProjects).catch(console.error);
+  const load = useCallback(() => {
+    setLoadError("");
+    Promise.all([api<AgentInfo[]>("/agents"), api<HostInfo[]>("/hosts"), api<Projects>("/projects")])
+      .then(([agentList, hostList, projectList]) => {
+        setAgents(agentList);
+        setHosts(hostList);
+        setProjects(projectList);
+      })
+      .catch((e) => setLoadError((e as Error).message));
   }, []);
+
+  useEffect(load, [load]);
 
   useEffect(() => {
     if (props.fixedHostId) setHostId(props.fixedHostId);
@@ -56,6 +64,7 @@ export function Launcher(props: { onLaunched: (id: string) => void; fixedHostId?
 
   return (
     <div className="launcher">
+      {loadError && <LoadError message={`Не удалось загрузить машины и агентов: ${loadError}`} onRetry={load} />}
       {!props.fixedHostId && (
         <Field label="Машина">
           <select value={hostId} onChange={(e) => setHostId(e.target.value)}>

@@ -14,7 +14,7 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { config } from "./config.js";
+import { config, expandHome } from "./config.js";
 import { audit } from "./audit.js";
 
 export type HostAuth = "key" | "agent" | "password";
@@ -58,10 +58,6 @@ interface HostsFile {
 }
 
 const LOCAL_ID = "local";
-
-function expandHome(p: string): string {
-  return p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p;
-}
 
 // ---------- шифрование паролей ----------
 
@@ -110,22 +106,34 @@ export function decryptSecret(stored: string): string | null {
 
 function readStore(): HostsFile {
   const file = config.hostsFile;
+  let text: string;
   try {
-    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
-    const hosts = Array.isArray(raw?.hosts) ? raw.hosts : [];
-    return {
-      version: 1,
-      hosts: hosts
-        .filter((h: unknown): h is HostRecord => !!h && typeof h === "object" && typeof (h as HostRecord).id === "string")
-        .map((h: HostRecord) => ({
-          ...h,
-          port: Number.isInteger(h.port) ? h.port : 22,
-          auth: h.auth === "password" || h.auth === "agent" ? h.auth : "key",
-        })),
-    };
-  } catch {
-    return { version: 1, hosts: [] };
+    text = fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { version: 1, hosts: [] };
+    throw new Error(`Не удалось прочитать файл каталога машин: ${file} (${(err as Error).message})`);
   }
+  let raw: { hosts?: unknown } | null;
+  try {
+    raw = JSON.parse(text) as { hosts?: unknown } | null;
+  } catch {
+    // Файл битый: не подменяем его пустым списком и не перезаписываем —
+    // иначе потеряются все сохранённые машины и пароли.
+    throw new Error(
+      `Файл каталога машин повреждён: ${file}. Панель его не перезаписывает: исправь JSON вручную или убери файл.`,
+    );
+  }
+  const hosts = Array.isArray(raw?.hosts) ? (raw.hosts as HostRecord[]) : [];
+  return {
+    version: 1,
+    hosts: hosts
+      .filter((h): h is HostRecord => !!h && typeof h === "object" && typeof h.id === "string")
+      .map((h) => ({
+        ...h,
+        port: Number.isInteger(h.port) ? h.port : 22,
+        auth: h.auth === "password" || h.auth === "agent" ? h.auth : "key",
+      })),
+  };
 }
 
 function writeStore(store: HostsFile) {

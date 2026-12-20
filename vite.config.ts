@@ -9,6 +9,9 @@ export default defineConfig({
   server: {
     port: 5173,
     host: "127.0.0.1",
+    // Список core-виджетов один на сервер и фронтенд и лежит в server/widgets.ts,
+    // то есть выше корня web/ — разрешаем читать файлы из корня репозитория.
+    fs: { allow: [".."] },
     proxy: {
       "/api": backend,
       "/ws": { target: backend, ws: true },
