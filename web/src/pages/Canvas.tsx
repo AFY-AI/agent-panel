@@ -3,7 +3,7 @@ import { type SessionInfo } from "../api";
 import { TerminalCard, type CardRect } from "../components/TerminalCard";
 import { Terminal } from "../components/Terminal";
 import { SessionList, useSessions } from "../components/SessionList";
-import { Badge, Button, Collapsible, EmptyState } from "../components/ui";
+import { Badge, Button, Card, EmptyState } from "../components/ui";
 import { useIsMobile } from "../useIsMobile";
 
 const LAYOUT_KEY = "agent-panel-layout";
@@ -38,33 +38,44 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
   const defaultRect = (i: number): CardRect =>
     mobile
       ? { x: 8, y: 8 + i * 24, w: Math.max(320, window.innerWidth - 16), h: 360 }
-      : { x: 40 + i * 40, y: 40 + i * 40, w: 640, h: 380 };
+      : { x: 24 + i * 36, y: 24 + i * 36, w: 640, h: 380 };
 
-  const subtitle = (s: SessionInfo) => (s.exited ? "процесс завершён" : s.hostId === "local" ? "работает" : `через ${s.hostLabel}`);
+  const subtitle = (s: SessionInfo) => (s.exited ? "завершена" : s.hostId === "local" ? "эта машина" : s.hostLabel);
 
   return (
     <div className="canvas-page">
-      <div className="canvas-toolbar">
-        <div className="segmented">
-          <button className={mode === "tabs" ? "active" : ""} onClick={() => setMode("tabs")}>
-            Вкладки
-          </button>
-          <button className={mode === "canvas" ? "active" : ""} onClick={() => setMode("canvas")}>
-            Холст
-          </button>
+      <header className="page-head">
+        <div className="page-head-text">
+          <h1>Холст</h1>
+          <p className="muted">
+            {visible.length > 0
+              ? `На холсте ${visible.length} из ${sessions.length}. Положение карточек запоминается в браузере.`
+              : "Терминалы в карточках: двигай за заголовок, тяни за угол, масштабируй."}
+          </p>
         </div>
-        {mode === "canvas" && (
-          <label className="zoom">
-            {Math.round(zoom * 100)}%
-            <input type="range" min={0.3} max={1.5} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
-          </label>
-        )}
-        <span className="grow" />
-        <Button onClick={() => setShowList((v) => !v)}>Сессии ({sessions.length})</Button>
-      </div>
+        <div className="page-head-actions">
+          <div className="segmented">
+            <button className={mode === "tabs" ? "active" : ""} onClick={() => setMode("tabs")}>
+              Вкладки
+            </button>
+            <button className={mode === "canvas" ? "active" : ""} onClick={() => setMode("canvas")}>
+              Холст
+            </button>
+          </div>
+          {mode === "canvas" && (
+            <label className="zoom">
+              {Math.round(zoom * 100)}%
+              <input type="range" min={0.3} max={1.5} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
+            </label>
+          )}
+          <Button onClick={() => setShowList((v) => !v)}>
+            Сессии ({sessions.length})
+          </Button>
+        </div>
+      </header>
 
       {showList && (
-        <div className="canvas-sessions">
+        <Card className="canvas-sessions">
           <SessionList
             sessions={sessions}
             onOpen={props.onOpen}
@@ -74,13 +85,17 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
             }}
             emptyHint="Запусти сессию на главной или на экране машин."
           />
-        </div>
+        </Card>
       )}
 
-      {visible.length === 0 && (
+      {visible.length === 0 ? (
         <EmptyState
           title="На холсте пусто"
-          hint="Запусти сессию на главной или на экране машин — она появится здесь."
+          hint={
+            hidden.length > 0
+              ? "Сессии есть, но не открыты здесь."
+              : "Запусти сессию на главной или на экране машин — она появится здесь."
+          }
           action={
             hidden.length > 0 ? (
               <div className="row-wrap">
@@ -93,9 +108,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
             ) : undefined
           }
         />
-      )}
-
-      {mode === "tabs" && visible.length > 0 && (
+      ) : mode === "tabs" ? (
         <div className="tabs-view">
           <div className="tabbar">
             {visible.map((s) => (
@@ -103,7 +116,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                 <button className="tab-title" onClick={() => setActiveId(s.id)}>
                   {s.title}
                 </button>
-                <button className="tab-close" onClick={() => props.onClose(s.id)} aria-label="Скрыть">
+                <button className="tab-close" onClick={() => props.onClose(s.id)} aria-label="Убрать с холста">
                   ×
                 </button>
               </div>
@@ -119,9 +132,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
             </div>
           )}
         </div>
-      )}
-
-      {mode === "canvas" && visible.length > 0 && (
+      ) : (
         <div className="canvas-viewport">
           <div className="canvas-world" style={{ transform: `scale(${zoom})` }}>
             {visible.map((s, i) => (

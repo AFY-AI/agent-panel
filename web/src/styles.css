@@ -311,10 +311,11 @@ main { min-height: 0; overflow: auto; }
 }
 
 /* ---------- холст и терминалы ---------- */
-.canvas-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.canvas-toolbar { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.canvas-sessions { padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--panel); max-height: 40vh; overflow: auto; }
-.canvas-viewport { flex: 1; overflow: auto; position: relative; background-image: radial-gradient(#1e242e 1px, transparent 1px); background-size: 24px 24px; }
+.canvas-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 18px 22px; gap: 14px; }
+.canvas-page .page-head { flex-wrap: wrap; }
+.canvas-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.canvas-sessions { max-height: 40vh; overflow: auto; }
+.canvas-viewport { flex: 1; min-height: 320px; overflow: auto; position: relative; border: 1px solid var(--border); border-radius: var(--radius); background-color: var(--bg-soft); background-image: radial-gradient(#1e242e 1px, transparent 1px); background-size: 24px 24px; }
 .canvas-world { position: relative; width: 4000px; height: 3000px; transform-origin: 0 0; }
 .zoom { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 
@@ -335,14 +336,14 @@ main { min-height: 0; overflow: auto; }
 .keybar button { flex: 0 0 auto; min-width: 44px; padding: 8px 10px; font-size: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); }
 .keybar button.active { color: var(--accent); border-color: var(--accent); }
 
-.tabs-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tabbar { display: flex; gap: 4px; overflow-x: auto; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.tabs-view { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.tabbar { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .tab { display: flex; flex: 0 0 auto; max-width: 70vw; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); }
 .tab.active { border-color: var(--accent); }
 .tab button { border: none; background: transparent; color: inherit; cursor: pointer; }
 .tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; padding: 6px 8px; }
 .tab-close { padding: 0 8px; color: var(--muted); }
-.tab-body { flex: 1; min-height: 0; padding: 6px; background: #0a0d12; display: flex; flex-direction: column; }
+.tab-body { flex: 1; min-height: 0; padding: 8px; background: #0a0d12; display: flex; flex-direction: column; }
 
 /* ---------- виджеты ---------- */
 .widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
