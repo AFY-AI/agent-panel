@@ -10,6 +10,7 @@ export interface CardRect {
 // Перемещаемая карточка с изменяемым размером (без сторонних библиотек).
 export function TerminalCard(props: {
   title: string;
+  badge?: string;
   rect: CardRect;
   zoom: number;
   onChange: (r: CardRect) => void;
@@ -52,6 +53,7 @@ export function TerminalCard(props: {
       onPointerDown={props.onFocus}
     >
       <div className="term-card-header" onPointerDown={begin("move")} onPointerMove={move} onPointerUp={end}>
+        {props.badge && <span className="badge">{props.badge}</span>}
         <span className="grow">{props.title}</span>
         <button onPointerDown={(e) => e.stopPropagation()} onClick={props.onClose} title="Скрыть с холста">
           ×
@@ -65,6 +67,7 @@ export function TerminalCard(props: {
         </div>
         {compact && (
           <div className="compact">
+            {props.badge && <span className="badge">{props.badge}</span>}
             <span className="compact-title">{props.title}</span>
             {props.subtitle && <span className="muted">{props.subtitle}</span>}
             <span className="muted">Приблизь (зум &ge; 50%), чтобы работать с терминалом</span>

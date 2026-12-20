@@ -139,6 +139,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
               <TerminalCard
                 key={s.id}
                 title={s.title}
+                badge={s.hostLabel}
                 rect={layout[s.id] ?? defaultRect(i)}
                 zoom={zoom}
                 z={order.indexOf(s.id) + 1}
