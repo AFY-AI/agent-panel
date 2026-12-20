@@ -8,7 +8,7 @@ import { WebSocket } from 'ws';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'panel-auth-'));
 const cases = [
-  { name: 'named', env: { AGENT_PANEL_TOKENS: 'owner:alpha-test,hermes:beta-test', AGENT_PANEL_TOKEN: 'obsolete-test' }, allowed: [['alpha-test','owner'], ['beta-test','hermes']], denied: ['obsolete-test'] },
+  { name: 'named', env: { AGENT_PANEL_TOKENS: 'owner:alpha-test,agent-b:beta-test', AGENT_PANEL_TOKEN: 'obsolete-test' }, allowed: [['alpha-test','owner'], ['beta-test','agent-b']], denied: ['obsolete-test'] },
   { name: 'legacy', env: { AGENT_PANEL_TOKEN: 'old-test' }, allowed: [['old-test','legacy']], denied: ['beta-test'] },
   { name: 'temporary', env: {}, allowed: [], denied: ['old-test'] },
 ];

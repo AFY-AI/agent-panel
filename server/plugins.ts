@@ -11,7 +11,7 @@
 //     "text": "...",                // для type=text
 //     "file": "data.json"           // для type=json-file: путь внутри папки плагина
 //   }
-// json-file удобен для скриптов: Hermes/радары пишут JSON, панель показывает.
+// json-file удобен для скриптов: внешние скрипты пишут JSON, панель показывает.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -96,7 +96,7 @@ export function widgetData(id: string) {
   return { id: core.id, name: core.name, type: "core", note: "Данные этого виджета загружает его компонент на фронтенде" };
 }
 
-// Расходы провайдеров: читаем JSON, который пишут внешние скрипты (Hermes, радары, cron).
+// Расходы провайдеров: читаем JSON, который пишут внешние скрипты (cron, радары).
 // Формат файла (AGENT_PANEL_USAGE_FILE, по умолчанию ~/usage/providers.json):
 //   { "updatedAt": "...", "providers": [{ "id": "gemini", "name": "Gemini", "used": 12, "limit": 1500, "unit": "req/day", "note": "..." }] }
 export function providerUsage() {

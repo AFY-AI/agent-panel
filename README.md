@@ -1,122 +1,122 @@
 # Agent Panel
 
-Веб-панель для работы с сервером из браузера, в том числе с телефона: терминалы и CLI-агенты в браузере, файловый редактор, каталог машин для подключения по ssh.
+A self-hosted web control panel for a server you work on from a browser, phone included: real terminals and CLI agents in the browser, a file editor, and a catalog of machines to connect to over ssh.
 
-Сделана как личный инструмент: один процесс Node.js, никакой внешней базы, весь конфиг — в `.env`. Идея холста с терминальными карточками взята у [CanvasTTY](https://github.com/howdeploy/CanvasTTY) (MIT); код написан с нуля.
+It is one Node.js process with no external database, and all configuration lives in `.env`. The idea of a canvas with terminal cards comes from [CanvasTTY](https://github.com/howdeploy/CanvasTTY) (MIT); the code here is written from scratch.
 
-## Что умеет
+## What it does
 
-- **Терминалы.** Сессия — это настоящий pty на сервере: `bash`, `claude`, `codex`, любой CLI. Сессии живут, пока жив процесс панели, и переживают переподключение браузера (хранится до 200 КБ вывода).
-- **Холст.** Терминалы в карточках: перетаскивание, изменение размера, масштаб. На телефоне по умолчанию вкладки, на компьютере — холст. Раскладка запоминается в браузере.
-- **Машины.** Каталог подключений: адрес, порт, пользователь и способ входа — ключ, ssh-agent или пароль. Подключение открывает обычный `ssh` в pty, поэтому работают `~/.ssh/config`, `known_hosts`, ключи и всё остальное. Пароль, если он сохранён, шифруется на диске и никогда не возвращается в браузер.
-- **Файлы.** Просмотр и правка текстовых файлов до 1 МБ, создание, переименование, перемещение, удаление. Файлы разложены по категориям (папки, код, текст, медиа, архивы, системное), категории сворачиваются, состояние запоминается. Служебное свёрнуто по умолчанию.
-- **Виджеты.** Часы, журнал действий, чтение публичных страниц. Свои виджеты — папки в `plugins/` с `manifest.json`.
-- **Журнал.** `logs/audit.jsonl`: вход, запуск и остановка сессий, работа с файлами. Токены и ключи вырезаются, содержимое терминалов не пишется.
+- **Terminals.** A session is a real pty on the server: `bash`, `claude`, `codex`, any CLI. Sessions live as long as the panel process and survive a browser reconnect (up to 200 KB of output is kept per session).
+- **Canvas.** Terminals as cards: drag, resize, zoom. On a phone the layout defaults to tabs, on a desktop to the canvas. The layout is remembered in the browser.
+- **Machines.** A catalog of ssh targets: address, port, user and how to sign in - key, ssh-agent or password. A connection opens a plain `ssh` in a pty, so `~/.ssh/config`, `known_hosts`, keys and everything else already configured on the machine keep working. A saved password is encrypted on disk and never returned to the browser.
+- **Files.** View and edit text files up to 1 MB, create, rename, move and delete. Files are grouped into categories (folders, code, text, media, archives, system), categories collapse, and the state is remembered. Service files are collapsed by default.
+- **Widgets.** A clock, the audit journal, a reader for public pages. Your own widgets are folders in `plugins/` with a `manifest.json`.
+- **Audit journal.** `logs/audit.jsonl`: sign-ins, session start and stop, file operations. Tokens and keys are stripped, terminal content is never written.
 
-## Требования
+## Requirements
 
-- Node.js 20 или новее
-- `openssh-client` — для подключения к другим машинам
-- инструменты сборки для `node-pty`: `sudo apt install -y build-essential python3`
+- Node.js 20 or newer
+- `openssh-client` - for connections to other machines
+- build tools for `node-pty`: `sudo apt install -y build-essential python3`
 
-## Установка
+## Install
 
 ```bash
-git clone <адрес репозитория> agent-panel
+git clone <repository url> agent-panel
 cd agent-panel
-cp .env.example .env      # и вписать свой токен
+cp .env.example .env      # then fill in your token
 npm install
 npm run build
 npm start                 # http://127.0.0.1:8787
 ```
 
-Токен для `.env`:
+A token for `.env`:
 
 ```bash
 openssl rand -hex 32
 ```
 
-Если токен не задан, сервер придумает временный и напечатает его в консоли при старте.
+If no token is set, the server generates a temporary one at startup and prints it to the console.
 
-Для разработки: `npm run dev` — сервер на 8787 и Vite на 5173 с горячей перезагрузкой.
+For development: `npm run dev` - the server on 8787 and Vite on 5173 with hot reload.
 
-## Настройка
+## Configuration
 
-Всё через переменные окружения (файл `.env`):
+Everything goes through environment variables (the `.env` file):
 
-| Переменная | По умолчанию | Что это |
+| Variable | Default | What it is |
 | --- | --- | --- |
-| `AGENT_PANEL_TOKEN` | — | Один токен доступа |
-| `AGENT_PANEL_TOKENS` | — | Несколько токенов: `метка:токен,метка:токен`. Заменяет `AGENT_PANEL_TOKEN`; в журнале видно, кто действовал |
-| `PORT`, `HOST` | `8787`, `127.0.0.1` | Где слушает панель. `127.0.0.1` — только с самой машины |
-| `PROJECTS_ROOT` | `~/projects` | Корень файлового менеджера и папок для запуска сессий |
-| `FILES_DENY` | `.ssh,.gnupg,.aws,.kube,.docker,.cloudflared,.env,.netrc,.bash_history` | Имена, скрытые от файлового API |
-| `AUDIT_LOG` | `logs/audit.jsonl` | Журнал действий |
-| `HOSTS_FILE` | `~/.agent-panel/hosts.json` | Каталог машин |
-| `HOSTS_KEY_FILE` | `~/.agent-panel/hosts.key` | Ключ шифрования сохранённых паролей (создаётся сам, права 0600) |
-| `AGENTS_FILE` / `AGENT_PANEL_AGENTS` | — | Свой список агентов: путь к JSON-файлу или JSON-строка |
-| `PLUGINS_DIR` | `plugins` | Папка виджетов-плагинов |
-| `AGENT_PANEL_USAGE_FILE` | `~/usage/providers.json` | JSON с расходами провайдеров для блока на главной |
-| `SESSION_IDLE_TTL_MIN` | `720` | Через сколько минут закрывать сессию без подключённых терминалов (0 — не закрывать) |
-| `SESSION_EXITED_TTL_MIN` | `10` | Через сколько минут убирать завершённые сессии |
+| `AGENT_PANEL_TOKEN` | - | A single access token |
+| `AGENT_PANEL_TOKENS` | - | Several tokens: `label:token,label:token`. Replaces `AGENT_PANEL_TOKEN`; the journal then shows which label acted |
+| `PORT`, `HOST` | `8787`, `127.0.0.1` | Where the panel listens. `127.0.0.1` means the machine only |
+| `PROJECTS_ROOT` | `~/projects` | Root of the file manager and of the folders sessions start in |
+| `FILES_DENY` | `.ssh,.gnupg,.aws,.kube,.docker,.cloudflared,.env,.netrc,.bash_history` | Names hidden from the file API |
+| `AUDIT_LOG` | `logs/audit.jsonl` | The audit journal |
+| `HOSTS_FILE` | `~/.agent-panel/hosts.json` | The machine catalog |
+| `HOSTS_KEY_FILE` | `~/.agent-panel/hosts.key` | Encryption key for saved passwords (created on demand, mode 0600) |
+| `AGENTS_FILE` / `AGENT_PANEL_AGENTS` | - | Your own agent list: a path to a JSON file, or a JSON string |
+| `PLUGINS_DIR` | `plugins` | The widget plugins folder |
+| `AGENT_PANEL_USAGE_FILE` | `~/usage/providers.json` | JSON with provider spending for the block on the home screen |
+| `SESSION_IDLE_TTL_MIN` | `720` | Minutes before a session with no attached terminal is closed (0 - never) |
+| `SESSION_EXITED_TTL_MIN` | `10` | Minutes before a finished session is removed |
 
-Список агентов по умолчанию: терминал, `claude`, `codex`, `gemini`, `aider`. Свой список задаётся так:
+The default agent list is the terminal, `claude`, `codex`, `gemini` and `aider`. Your own list looks like this:
 
 ```json
 [
-  { "id": "my-agent", "name": "Мой агент", "command": "my-agent", "args": ["--fast"], "description": "..." }
+  { "id": "my-agent", "name": "My agent", "command": "my-agent", "args": ["--fast"], "description": "..." }
 ]
 ```
 
-и подключается через `AGENTS_FILE=/path/agents.json` или `AGENT_PANEL_AGENTS='[{...}]'`. Записи с тем же `id` заменяют встроенные, остальные добавляются. Терминал есть всегда.
+and is plugged in with `AGENTS_FILE=/path/agents.json` or `AGENT_PANEL_AGENTS='[{...}]'`. Entries with the same `id` replace the built-in ones, the rest are added. The terminal is always there.
 
-## Машины и пароли
+## Machines and passwords
 
-Профиль машины — это адрес, порт, пользователь и способ входа. Подключение запускает обычный `ssh` в pty; панель не реализует свой транспорт и ничего не знает про ключи, кроме пути к файлу.
+A machine profile is an address, a port, a user and a way to sign in. A connection starts a plain `ssh` in a pty; the panel does not implement its own transport and knows nothing about keys beyond a file path.
 
-Три способа входа:
+Three ways to sign in:
 
-- **ключ** — путь к приватному ключу на сервере панели (например `~/.ssh/id_ed25519`);
-- **ssh-agent** — используется `ssh-agent` и `~/.ssh/config` этой машины;
-- **пароль** — сохраняется в `hosts.json` в зашифрованном виде (AES-256-GCM, ключ в `HOSTS_KEY_FILE`, права 0600) и подставляется в приглашение `ssh` один раз в начале сессии. В API пароль не возвращается: наружу уходит только `hasPassword`.
+- **key** - path to a private key on the panel machine (for example `~/.ssh/id_ed25519`);
+- **ssh-agent** - the `ssh-agent` and `~/.ssh/config` of that machine are used;
+- **password** - stored in `hosts.json` encrypted (AES-256-GCM, key in `HOSTS_KEY_FILE`, mode 0600) and typed into the `ssh` prompt once at the start of a session. The API never returns it: only `hasPassword` goes out.
 
-Что это даёт и чего не даёт: шифрование защищает файл профилей, если его утащат отдельно от машины. Оно не защищает от того, кто уже получил доступ к серверу с правами пользователя панели. Если это важно — используйте ключ или ssh-agent, там паролей нет вообще.
+What this gives and what it does not: the encryption protects the profile file if it is taken away from the machine. It does not protect you from someone who already has access to the server as the panel's user. If that matters, use a key or ssh-agent - there are no passwords in them at all.
 
-Проверка машины в интерфейсе — это TCP-подключение к порту, учётные данные не используются.
+The reachability check in the interface is a TCP connect to the port; no credentials are used.
 
-## Безопасность
+## Security
 
-- Панель слушает `127.0.0.1`. Наружу её выводят осознанно: обратный прокси с TLS, cloudflared, ssh-туннель. Токен — единственная защита, поэтому он должен быть длинным и случайным.
-- Файловый API ограничен `PROJECTS_ROOT`, не ходит по символическим ссылкам и скрывает имена из `FILES_DENY`. Если расширяете корень до домашней папки — добавьте в `FILES_DENY` всё, что не должно быть видно.
-- Токены панели не передаются дочерним процессам: сессии и агенты их не наследуют.
-- В журнал не попадают тела запросов и содержимое терминалов.
+- The panel listens on `127.0.0.1`. Exposing it is a deliberate step: a reverse proxy with TLS, cloudflared, an ssh tunnel. The token is the only protection, so it must be long and random.
+- The file API is limited to `PROJECTS_ROOT`, does not follow symlinks and hides the names in `FILES_DENY`. If you widen the root to a home directory, add everything that must not be visible to `FILES_DENY`.
+- Panel tokens are not passed to child processes: sessions and agents do not inherit them.
+- Request bodies and terminal content never reach the journal.
 
-## Плагины
+## Plugins
 
-Папка в `plugins/` с `manifest.json` становится виджетом:
+A folder in `plugins/` with a `manifest.json` becomes a widget:
 
 ```json
-{ "id": "my-widget", "name": "Мой виджет", "type": "json-file", "file": "data.json" }
+{ "id": "my-widget", "name": "My widget", "type": "json-file", "file": "data.json" }
 ```
 
-`type: "text"` показывает текст из манифеста, `json-file` — содержимое файла в папке плагина (удобно, когда данные пишет cron или скрипт). Подробнее — `plugins/README.md`.
+`type: "text"` shows text from the manifest, `json-file` shows the content of a file in the plugin folder (handy when cron or a script writes the data). More in `plugins/README.md`.
 
-## Структура
+## Layout
 
 ```
-server/         Express + ws: API, сессии (node-pty), файлы, машины, плагины, журнал
-web/src/        React: страницы (главная, машины, холст, файлы), компоненты, стили
-plugins/        виджеты-плагины
-tests/          смоук-тесты (node tests/tests/auth-smoke.mjs)
+server/         Express + ws: API, sessions (node-pty), files, machines, plugins, journal
+web/src/        React: pages (home, machines, canvas, files), components, styles
+plugins/        widget plugins
+tests/          smoke tests (node tests/tests/auth-smoke.mjs)
 ```
 
-## Тесты
+## Tests
 
 ```bash
 npm run typecheck
 npm run test:smoke
 ```
 
-## Лицензия
+## License
 
 MIT.
