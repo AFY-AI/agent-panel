@@ -22,7 +22,7 @@ It is one Node.js process with no external database, and all configuration lives
 ## Install
 
 ```bash
-git clone <repository url> agent-panel
+git clone https://github.com/AFY-AI/agent-panel agent-panel
 cd agent-panel
 cp .env.example .env      # then fill in your token
 npm install
