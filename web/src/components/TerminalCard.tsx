@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { IconClose } from "./icons";
 
 export interface CardRect {
   x: number;
@@ -62,8 +63,8 @@ export function TerminalCard(props: {
             {props.headerAction}
           </span>
         )}
-        <button onPointerDown={(e) => e.stopPropagation()} onClick={props.onClose} title="Скрыть с холста">
-          ×
+        <button onPointerDown={(e) => e.stopPropagation()} onClick={props.onClose} title="Скрыть с холста" aria-label="Скрыть с холста">
+          <IconClose size={18} />
         </button>
       </div>
       <div className="term-card-body">

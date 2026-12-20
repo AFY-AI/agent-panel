@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { IconChevronDown } from "./icons";
 
 // Мелкие строительные блоки интерфейса. Один вид на все экраны:
 // страница = заголовок + блоки, блок = карточка с заголовком и действиями.
@@ -18,7 +19,7 @@ export function Page(props: { title: string; subtitle?: string; actions?: ReactN
   );
 }
 
-export function Card(props: { title?: string; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+export function Card(props: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
     <section className={`card${props.className ? ` ${props.className}` : ""}`} id={props.id}>
       {(props.title || props.actions) && (
@@ -35,7 +36,7 @@ export function Card(props: { title?: string; actions?: ReactNode; children: Rea
 type ButtonProps = {
   children: ReactNode;
   onClick?: () => void;
-  variant?: "primary" | "ghost" | "danger";
+  variant?: "primary" | "ghost" | "quiet" | "danger";
   disabled?: boolean;
   type?: "button" | "submit";
   title?: string;
@@ -106,8 +107,8 @@ export function Collapsible(props: {
     <section className={`collapse${open ? " open" : ""}`}>
       <div className="collapse-head">
         <button className="collapse-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <span className="chevron" aria-hidden="true">
-            {open ? "▾" : "▸"}
+          <span className={open ? "chevron" : "chevron closed"} aria-hidden="true">
+            <IconChevronDown size={16} />
           </span>
           <span className="collapse-title">{props.title}</span>
           {props.count !== undefined && <span className="count">{props.count}</span>}

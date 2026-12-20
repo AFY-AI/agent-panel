@@ -52,7 +52,7 @@ export function IconFile({ size = 18 }: { size?: number }) {
   );
 }
 
-export function IconFolder({ size = 16 }: { size?: number }) {
+export function IconFolder({ size = 18 }: { size?: number }) {
   return (
     <svg {...base(size)}>
       <path d="M3.8 7.2c0-1 .8-1.8 1.8-1.8h3.1l1.8 2.1h7.9c1 0 1.8.8 1.8 1.8v6.9c0 1-.8 1.8-1.8 1.8H5.6c-1 0-1.8-.8-1.8-1.8z" />
@@ -60,7 +60,7 @@ export function IconFolder({ size = 16 }: { size?: number }) {
   );
 }
 
-export function IconPencil({ size = 16 }: { size?: number }) {
+export function IconPencil({ size = 18 }: { size?: number }) {
   return (
     <svg {...base(size)}>
       <path d="M4.4 19.6h4l9.2-9.2-4-4-9.2 9.2z" />
@@ -69,7 +69,7 @@ export function IconPencil({ size = 16 }: { size?: number }) {
   );
 }
 
-export function IconMove({ size = 16 }: { size?: number }) {
+export function IconMove({ size = 18 }: { size?: number }) {
   return (
     <svg {...base(size)}>
       <path d="M4.6 8.4V6.2c0-.9.7-1.6 1.6-1.6h3l1.7 2h6.9c.9 0 1.6.7 1.6 1.6v1.6" />
@@ -79,12 +79,54 @@ export function IconMove({ size = 16 }: { size?: number }) {
   );
 }
 
-export function IconTrash({ size = 16 }: { size?: number }) {
+export function IconTrash({ size = 18 }: { size?: number }) {
   return (
     <svg {...base(size)}>
       <path d="M4.8 7.2h14.4" />
       <path d="M9.4 7.2V5.4c0-.6.5-1 1-1h3.2c.5 0 1 .4 1 1v1.8" />
       <path d="M6.6 7.2l.9 11.2c0 .8.7 1.4 1.5 1.4h6c.8 0 1.5-.6 1.5-1.4l.9-11.2" />
+    </svg>
+  );
+}
+
+export function IconClose({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4" />
+    </svg>
+  );
+}
+
+export function IconChevronDown({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M6.4 9.4L12 15l5.6-5.6" />
+    </svg>
+  );
+}
+
+export function IconArrowUpRight({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M7.4 16.6L16.6 7.4" />
+      <path d="M9.6 7.4h7v7" />
+    </svg>
+  );
+}
+
+export function IconRefresh({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M19 12a7 7 0 1 1-2.1-5" />
+      <path d="M19.4 4.6v4.2h-4.2" />
+    </svg>
+  );
+}
+
+export function IconPlus({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M12 5.4v13.2M5.4 12h13.2" />
     </svg>
   );
 }

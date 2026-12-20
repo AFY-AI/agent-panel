@@ -37,7 +37,7 @@ export function Home(props: { onOpen: (id: string) => void }) {
           />
         </Card>
 
-        <Card title={`Сессии (${sessions.length})`}>
+        <Card title={<>Сессии <span className="card-count">({sessions.length})</span></>}>
           <SessionList sessions={sessions} onOpen={props.onOpen} onChanged={refresh} />
         </Card>
 

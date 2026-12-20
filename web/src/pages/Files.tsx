@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { Button, Card, Collapsible, EmptyState, Notice, Page } from "../components/ui";
-import { IconPencil, IconMove, IconTrash } from "../components/icons";
+import { IconPencil, IconMove, IconTrash, IconPlus, IconRefresh, IconArrowUpRight } from "../components/icons";
 import { IconFile, IconFolder } from "../components/icons";
 import { formatSize, groupEntries, isTextFile, type FileEntry } from "../lib/fileGroups";
 
@@ -192,9 +192,15 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
       subtitle={listing ? `${listing.root}` : "Только внутри папки проектов. Ссылки не открываются."}
       actions={
         <>
-          <Button onClick={() => start("file")}>+ Файл</Button>
-          <Button onClick={() => start("directory")}>+ Папка</Button>
-          <Button onClick={() => load(folder)}>Обновить</Button>
+          <Button variant="primary" onClick={() => start("file")}>
+            <IconPlus /> Файл
+          </Button>
+          <Button onClick={() => start("directory")}>
+            <IconPlus /> Папка
+          </Button>
+          <Button variant="quiet" onClick={() => load(folder)}>
+            <IconRefresh /> Обновить
+          </Button>
         </>
       }
     >
@@ -263,7 +269,7 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
                   <li key={entry.path}>
                     <button className="file-entry" onClick={() => open(entry)}>
                       <span className="file-icon" aria-hidden="true">
-                        {entry.kind === "directory" ? <IconFolder /> : entry.kind === "file" ? <IconFile size={16} /> : "↗"}
+                        {entry.kind === "directory" ? <IconFolder size={18} /> : entry.kind === "file" ? <IconFile size={18} /> : <IconArrowUpRight size={18} />}
                       </span>
                       <span className="file-name">{entry.name}</span>
                       {entry.kind === "file" && <span className="file-size muted">{formatSize(entry.size)}</span>}

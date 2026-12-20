@@ -4,6 +4,7 @@ import { TerminalCard, type CardRect } from "../components/TerminalCard";
 import { TerminalLazy } from "../components/TerminalLazy";
 import { SessionList, useSessions } from "../components/SessionList";
 import { Badge, Button, Card, EmptyState, Notice } from "../components/ui";
+import { IconClose } from "../components/icons";
 import { useIsMobile } from "../useIsMobile";
 
 const LAYOUT_KEY = "agent-panel-layout";
@@ -86,7 +87,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
             </label>
           )}
           <Button onClick={() => setShowList((v) => !v)}>
-            Сессии ({sessions.length})
+            Сессии <span className="count">{sessions.length}</span>
           </Button>
         </div>
       </header>
@@ -136,7 +137,7 @@ export function Canvas(props: { sessionIds: string[]; onClose: (id: string) => v
                   {s.title}
                 </button>
                 <button className="tab-close" onClick={() => props.onClose(s.id)} aria-label="Убрать с холста">
-                  ×
+                  <IconClose size={16} />
                 </button>
               </div>
             ))}

@@ -91,9 +91,9 @@ input, select, textarea {
   padding: 8px 10px;
   min-width: 0;
 }
-input:focus, select:focus, textarea:focus, button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 select { cursor: pointer; }
 
@@ -158,7 +158,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   transition: color 0.12s;
 }
 .logout:hover { color: var(--text); background: transparent; border-color: transparent; }
-.logout:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.logout:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .logout-desktop { display: none; }
 
 /* Разделы: та же высота, что у шапки; активный пункт — подчёркивание,
@@ -571,7 +571,7 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 :is(.page, .canvas-page) .btn.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
 :is(.page, .canvas-page) select:focus,
 :is(.page, .canvas-page) input:focus,
-:is(.page, .canvas-page) .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:is(.page, .canvas-page) .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :is(.page, .canvas-page) .btn:disabled { opacity: 0.45; cursor: default; }
 :is(.page, .canvas-page) select:hover:not(:disabled) { border-color: var(--accent); }
 
@@ -593,7 +593,7 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   color: var(--text-muted);
 }
 :is(.page, .canvas-page) .session-actions { gap: var(--sp-2); }
-:is(.page, .canvas-page) .session-actions .btn { height: 32px; min-height: 32px; font-size: var(--fs-secondary); }
+:is(.page, .canvas-page) .session-actions .btn { height: 36px; min-height: 36px; font-size: var(--fs-secondary); }
 
 /* пустое состояние внутри карточки без своей рамки: только приглушённый текст.
    Отдельно стоящее пустое состояние (как «Каталог пуст» на «Машинах») рамку сохраняет. */
@@ -626,4 +626,106 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   :is(.page, .canvas-page) .session-actions { flex: 1 1 100%; gap: var(--sp-2); }
   :is(.page, .canvas-page) .session-actions .btn { flex: 1 1 0; }
   :is(.page, .canvas-page) .session-meta { font-size: var(--fs-micro); gap: var(--sp-1); }
+}
+
+/* ---------- шестой проход: иконки, кнопки, мелочи, вход ---------- */
+/* Кнопки: три вида и не больше — основная (заливка), обычная (рамка), тихая (текст).
+   Красный — модификатор тихой, а не четвёртый вид. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); }
+.btn svg { flex: 0 0 auto; }
+.btn.quiet,
+.btn.danger { background: transparent; border-color: transparent; }
+.btn.quiet { color: var(--text-muted); }
+.btn.quiet:hover:not(:disabled) { color: var(--text); border-color: transparent; }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover:not(:disabled) { color: var(--danger); border-color: transparent; background: transparent; filter: brightness(1.15); }
+:is(.page, .canvas-page) .btn.quiet { background: transparent; border-color: transparent; color: var(--text-muted); }
+:is(.page, .canvas-page) .btn.quiet:hover:not(:disabled) { color: var(--text); border-color: transparent; background: transparent; }
+:is(.page, .canvas-page) .btn.danger { background: transparent; border-color: transparent; color: var(--danger); }
+:is(.page, .canvas-page) .btn.danger:hover:not(:disabled) { border-color: transparent; background: transparent; color: var(--danger); filter: brightness(1.15); }
+
+/* Счётчики: заголовок карточки, журнал, свёрнутые блоки — один вид. */
+.count,
+.card-count {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.card-count { margin-left: var(--sp-1); }
+
+/* Переключатель «Вкладки / Холст» */
+.segmented {
+  display: inline-flex;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.segmented button {
+  font: inherit;
+  font-size: var(--fs-secondary);
+  height: 100%;
+  padding: 0 var(--sp-3);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+.segmented button:hover { color: var(--accent); }
+.segmented button.active { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.segmented button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* Ползунок масштаба */
+.zoom { gap: var(--sp-2); height: 36px; font-size: var(--fs-micro); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.zoom input[type="range"],
+:is(.page, .canvas-page) .zoom input[type="range"] {
+  width: 120px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Стрелка свёрнутого блока — та же иконка, повёрнутая */
+.chevron { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--text-muted); transition: transform 0.12s; }
+.chevron.closed { transform: rotate(-90deg); }
+
+/* Закрытие вкладки на холсте */
+.tab-close { display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0; color: var(--text-muted); }
+.tab-close:hover { color: var(--text); }
+
+/* Пустые состояния: одна рамка, один радиус, один отступ */
+.empty { border-radius: var(--r-md); padding: var(--sp-4); gap: var(--sp-1); }
+
+/* Экран входа: одна карточка по центру, поле, кнопка, ошибка тем же красным */
+.center { padding: var(--sp-6) var(--sp-4); background: var(--bg); }
+.login {
+  width: min(380px, 100%);
+  padding: var(--sp-6);
+  gap: var(--sp-4);
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.login h1 { font-size: var(--fs-page); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.login p { margin: 0; font-size: var(--fs-secondary); line-height: var(--lh); }
+.login .field { gap: var(--sp-1); }
+.login .field input { height: 40px; }
+.login .btn.primary { width: 100%; height: 40px; font-weight: 600; }
+.login .notice.error { margin: 0; font-size: var(--fs-secondary); color: var(--danger); border-color: rgba(248, 117, 128, 0.35); background: rgba(248, 117, 128, 0.10); }
+
+@media (max-width: 768px) {
+  .segmented { height: 40px; }
+  .zoom, .zoom input[type="range"] { height: 40px; }
 }
