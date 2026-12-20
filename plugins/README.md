@@ -1,26 +1,26 @@
 # plugins/
 
-Плагинная система виджетов. Каждый плагин — папка с `manifest.json`:
+The widget plugin system. Every plugin is a folder with a `manifest.json`:
 
 ```json
 {
   "id": "my-widget",
-  "name": "Мой виджет",
-  "description": "что показывает",
+  "name": "My widget",
+  "description": "what it shows",
   "type": "text",
-  "text": "Любой текст"
+  "text": "Any text"
 }
 ```
 
-- `type: "text"` — виджет показывает статический текст из манифеста.
-- `type: "json-file"` + `"file": "data.json"` — виджет показывает JSON из файла в папке плагина. Удобно для скриптов: cron или внешний процесс пишет файл, панель показывает.
-- `id` необязателен (по умолчанию имя папки): латиница, цифры и `-`.
+- `type: "text"` - the widget shows static text from the manifest.
+- `type: "json-file"` with `"file": "data.json"` - the widget shows the JSON from a file in the plugin folder. Handy for scripts: cron or an external process writes the file, the panel displays it.
+- `id` is optional (the folder name by default): latin letters, digits and `-`.
 
-Сервер отдаёт плагины в `/api/widgets` (вместе с ядерными виджетами) и данные одного плагина в `/api/widgets/<id>`. Плагины без своего React-компонента рисуются общим шаблоном на фронтенде.
+The server serves plugins at `/api/widgets` (together with the built-in widgets) and one plugin's data at `/api/widgets/<id>`. Plugins without their own React component are drawn by a shared template on the frontend.
 
-Папка плагинов настраивается через `PLUGINS_DIR` в `.env` (по умолчанию `plugins/` рядом с сервером).
+The plugins folder is set with `PLUGINS_DIR` in `.env` (by default `plugins/` next to the server).
 
-Связанное: расходы провайдеров на главной читаются из `AGENT_PANEL_USAGE_FILE` (по умолчанию `~/usage/providers.json`):
+Related: provider spending on the home screen is read from `AGENT_PANEL_USAGE_FILE` (by default `~/usage/providers.json`):
 
 ```json
 {
@@ -30,4 +30,3 @@
   ]
 }
 ```
-
