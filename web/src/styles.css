@@ -44,6 +44,18 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 select { cursor: pointer; }
 
 /* ---------- кнопки ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+
 .btn {
   font: inherit;
   cursor: pointer;
@@ -152,7 +164,9 @@ main { min-height: 0; overflow: auto; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.home { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.home { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.home > .card { align-self: start; height: fit-content; }
+@media (max-width: 860px) { .home { grid-template-columns: 1fr; } }
 .wide { grid-column: 1 / -1; }
 .row-wrap { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -331,10 +345,10 @@ main { min-height: 0; overflow: auto; }
 .tab-body { flex: 1; min-height: 0; padding: 6px; background: #0a0d12; display: flex; flex-direction: column; }
 
 /* ---------- виджеты ---------- */
-.widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.widget { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; background: var(--bg-soft); }
+.widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+.widget { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; background: var(--bg-soft); align-self: start; height: fit-content; }
 .widget-title { font-weight: 600; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
-.clock { font-size: 26px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 10px; }
+.clock { font-size: 24px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 10px; }
 .clock-date { font-size: 13px; color: var(--muted); }
 .audit { list-style: none; padding: 0; margin: 0; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .audit li { display: flex; align-items: baseline; gap: 8px; }
