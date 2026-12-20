@@ -26,7 +26,7 @@ export function Home(props: { onOpen: (id: string) => void }) {
   useEffect(loadUsage, [loadUsage]);
 
   return (
-    <Page className="page-home" title="Главная" subtitle="Терминалы и агенты на этой машине и на подключённых серверах.">
+    <Page title="Главная" subtitle="Терминалы и агенты на этой машине и на подключённых серверах.">
       <div className="home">
         <Card title="Быстрый запуск">
           <Launcher

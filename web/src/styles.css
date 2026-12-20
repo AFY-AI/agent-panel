@@ -447,26 +447,25 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   .file-item-action { min-width: 40px; min-height: 40px; }
 }
 
-/* ---------- главная на токенах ----------
-   Только этот экран переведён на шкалу из замеров: пять размеров текста,
-   шаг отступов 4, три радиуса, состояния цветом без заливки.
-   Остальные экраны пока живут на старых правилах — разницу видно рядом. */
-.page-home { padding: var(--sp-6); gap: var(--sp-4); }
-.page-home h1 { font-size: var(--fs-page); line-height: var(--lh); font-weight: 600; letter-spacing: -0.01em; }
-.page-home .page-head-text p { margin: var(--sp-1) 0 0; font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
-.page-home .home { gap: var(--sp-4); }
-.page-home .card { padding: var(--sp-4); border-radius: var(--r-lg); border-color: var(--line); background: var(--surface); }
-.page-home .card-head { margin-bottom: var(--sp-3); }
-.page-home .card-head h2 { font-size: var(--fs-section); line-height: var(--lh); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+/* ---------- страницы на токенах ----------
+   Шкала из замеров работает на всех четырёх экранах: пять размеров текста,
+   шаг отступов 4, три радиуса, состояния цветом без заливки. */
+:is(.page, .canvas-page) { padding: var(--sp-6); gap: var(--sp-4); }
+:is(.page, .canvas-page) h1 { font-size: var(--fs-page); line-height: var(--lh); font-weight: 600; letter-spacing: -0.01em; }
+:is(.page, .canvas-page) .page-head-text p { margin: var(--sp-1) 0 0; font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
+:is(.page, .canvas-page) .home { gap: var(--sp-4); }
+:is(.page, .canvas-page) .card { padding: var(--sp-4); border-radius: var(--r-lg); border-color: var(--line); background: var(--surface); }
+:is(.page, .canvas-page) .card-head { margin-bottom: var(--sp-3); }
+:is(.page, .canvas-page) .card-head h2 { font-size: var(--fs-section); line-height: var(--lh); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
 
 /* поля и кнопки: одна высота, один радиус, состояния цветом */
-.page-home .field { gap: var(--sp-2); }
-.page-home .field-label { font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
-.page-home .field-hint { font-size: var(--fs-micro); line-height: var(--lh); }
-.page-home .launcher { gap: var(--sp-3); }
-.page-home select,
-.page-home input,
-.page-home .btn {
+:is(.page, .canvas-page) .field { gap: var(--sp-2); }
+:is(.page, .canvas-page) .field-label { font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
+:is(.page, .canvas-page) .field-hint { font-size: var(--fs-micro); line-height: var(--lh); }
+:is(.page, .canvas-page) .launcher { gap: var(--sp-3); }
+:is(.page, .canvas-page) select,
+:is(.page, .canvas-page) input,
+:is(.page, .canvas-page) .btn {
   height: 36px;
   min-height: 36px;
   padding: 0 var(--sp-3);
@@ -477,24 +476,24 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   font-size: var(--fs-body);
   line-height: var(--lh);
 }
-.page-home .btn { font-weight: 500; }
-.page-home .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.page-home .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.page-home .btn.primary:hover:not(:disabled) { background: #7db0ff; border-color: #7db0ff; color: var(--accent-ink); }
-.page-home .btn.danger { color: var(--danger); background: transparent; }
-.page-home .btn.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
-.page-home select:focus,
-.page-home input:focus,
-.page-home .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.page-home .btn:disabled { opacity: 0.45; cursor: default; }
-.page-home select:hover:not(:disabled) { border-color: var(--accent); }
+:is(.page, .canvas-page) .btn { font-weight: 500; }
+:is(.page, .canvas-page) .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+:is(.page, .canvas-page) .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+:is(.page, .canvas-page) .btn.primary:hover:not(:disabled) { background: #7db0ff; border-color: #7db0ff; color: var(--accent-ink); }
+:is(.page, .canvas-page) .btn.danger { color: var(--danger); background: transparent; }
+:is(.page, .canvas-page) .btn.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+:is(.page, .canvas-page) select:focus,
+:is(.page, .canvas-page) input:focus,
+:is(.page, .canvas-page) .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:is(.page, .canvas-page) .btn:disabled { opacity: 0.45; cursor: default; }
+:is(.page, .canvas-page) select:hover:not(:disabled) { border-color: var(--accent); }
 
 /* сессии: строка на токенах */
-.page-home .session { padding: var(--sp-3) 0; gap: var(--sp-3); border-bottom: 1px solid var(--line-soft); }
-.page-home .session-title { font-size: var(--fs-body); line-height: var(--lh); font-weight: 500; }
-.page-home .session-meta { gap: var(--sp-2); font-size: var(--fs-micro); line-height: var(--lh); }
-.page-home .session-meta .muted { font-size: var(--fs-micro); }
-.page-home .badge {
+:is(.page, .canvas-page) .session { padding: var(--sp-3) 0; gap: var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+:is(.page, .canvas-page) .session-title { font-size: var(--fs-body); line-height: var(--lh); font-weight: 500; }
+:is(.page, .canvas-page) .session-meta { gap: var(--sp-2); font-size: var(--fs-micro); line-height: var(--lh); }
+:is(.page, .canvas-page) .session-meta .muted { font-size: var(--fs-micro); }
+:is(.page, .canvas-page) .badge {
   height: 20px;
   display: inline-flex;
   align-items: center;
@@ -506,25 +505,31 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   border-color: var(--line);
   color: var(--text-muted);
 }
-.page-home .session-actions { gap: var(--sp-2); }
-.page-home .session-actions .btn { height: 32px; min-height: 32px; font-size: var(--fs-secondary); }
+:is(.page, .canvas-page) .session-actions { gap: var(--sp-2); }
+:is(.page, .canvas-page) .session-actions .btn { height: 32px; min-height: 32px; font-size: var(--fs-secondary); }
 
-/* виджеты */
-.page-home .widgets { gap: var(--sp-3); }
-.page-home .widget { padding: var(--sp-4); border-radius: var(--r-md); border-color: var(--line-soft); background: var(--surface-2); }
-.page-home .widget-title { margin-bottom: var(--sp-2); font-size: var(--fs-secondary); line-height: var(--lh); font-weight: 500; color: var(--text-muted); }
-.page-home .clock { font-size: 24px; line-height: var(--lh); }
-.page-home .clock-date { font-size: var(--fs-micro); }
-.page-home .audit { gap: var(--sp-1); font-size: var(--fs-secondary); line-height: var(--lh); }
-.page-home .audit-time { font-size: var(--fs-micro); }
-.page-home .browser-text, .page-home .plugin-data { font-size: var(--fs-secondary); line-height: var(--lh); border-radius: var(--r-sm); }
-.page-home .empty { border-radius: var(--r-md); padding: var(--sp-4); gap: var(--sp-1); }
-.page-home .empty strong { font-size: var(--fs-body); }
-.page-home .empty p { font-size: var(--fs-secondary); line-height: var(--lh); }
+/* пустое состояние внутри карточки без своей рамки: только приглушённый текст.
+   Отдельно стоящее пустое состояние (как «Каталог пуст» на «Машинах») рамку сохраняет. */
+:is(.page, .canvas-page) .card .empty { border: 0; padding: 0; gap: var(--sp-1); }
+:is(.page, .canvas-page) .empty strong { font-size: var(--fs-body); font-weight: 600; }
+:is(.page, .canvas-page) .empty p { font-size: var(--fs-secondary); line-height: var(--lh); }
+
+/* виджеты: заголовок крупнее и основным цветом, данные приглушённые */
+:is(.page, .canvas-page) .widgets { gap: var(--sp-3); }
+:is(.page, .canvas-page) .widget { padding: var(--sp-4); border-radius: var(--r-md); border-color: var(--line-soft); background: var(--surface-2); }
+:is(.page, .canvas-page) .widget-title { margin-bottom: var(--sp-2); font-size: var(--fs-body); line-height: var(--lh); font-weight: 600; color: var(--text); }
+:is(.page, .canvas-page) .clock { font-size: 24px; line-height: var(--lh); }
+:is(.page, .canvas-page) .clock-date { font-size: var(--fs-micro); color: var(--text-muted); }
+:is(.page, .canvas-page) .audit { gap: var(--sp-1); font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
+:is(.page, .canvas-page) .audit-time { font-size: var(--fs-micro); }
+:is(.page, .canvas-page) .browser-text,
+:is(.page, .canvas-page) .plugin-data { font-size: var(--fs-secondary); line-height: var(--lh); border-radius: var(--r-sm); }
 
 /* на телефоне цели нажатия остаются не меньше 40 px */
 @media (max-width: 768px) {
-  .page-home { padding: var(--sp-4); }
-  .page-home select, .page-home input, .page-home .btn { height: 40px; min-height: 40px; }
-  .page-home .session-actions .btn { height: 40px; min-height: 40px; }
+  :is(.page, .canvas-page) { padding: var(--sp-4); }
+  :is(.page, .canvas-page) select,
+  :is(.page, .canvas-page) input,
+  :is(.page, .canvas-page) .btn { height: 40px; min-height: 40px; }
+  :is(.page, .canvas-page) .session-actions .btn { height: 40px; min-height: 40px; }
 }

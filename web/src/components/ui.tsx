@@ -3,9 +3,9 @@ import { useEffect, useState, type ReactNode } from "react";
 // Мелкие строительные блоки интерфейса. Один вид на все экраны:
 // страница = заголовок + блоки, блок = карточка с заголовком и действиями.
 
-export function Page(props: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Page(props: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className={`page${props.className ? ` ${props.className}` : ""}`}>
+    <div className="page">
       <header className="page-head">
         <div className="page-head-text">
           <h1>{props.title}</h1>
