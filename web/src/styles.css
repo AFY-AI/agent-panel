@@ -122,7 +122,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   white-space: nowrap;
 }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:disabled { opacity: 1; cursor: default; color: var(--text-muted); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
 .btn.danger { color: var(--danger); }
@@ -572,7 +572,7 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 :is(.page, .canvas-page) select:focus,
 :is(.page, .canvas-page) input:focus,
 :is(.page, .canvas-page) .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-:is(.page, .canvas-page) .btn:disabled { opacity: 0.45; cursor: default; }
+:is(.page, .canvas-page) .btn:disabled { opacity: 1; cursor: default; color: var(--text-muted); }
 :is(.page, .canvas-page) select:hover:not(:disabled) { border-color: var(--accent); }
 
 /* сессии: строка на токенах */
@@ -643,6 +643,19 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 :is(.page, .canvas-page) .btn.quiet:hover:not(:disabled) { color: var(--text); border-color: transparent; background: transparent; }
 :is(.page, .canvas-page) .btn.danger { background: transparent; border-color: transparent; color: var(--danger); }
 :is(.page, .canvas-page) .btn.danger:hover:not(:disabled) { border-color: transparent; background: transparent; color: var(--danger); filter: brightness(1.15); }
+
+/* Выключенная кнопка: без прозрачности на всей кнопке. На синей заливке opacity 0.45
+   смешивала почти чёрный текст с фоном, и кнопка выглядела мятой. У выключенной основной
+   свой вид: приглушённая серая поверхность и приглушённый текст (#999999 на #262626 — 5.2:1). */
+.btn:disabled,
+:is(.page, .canvas-page) .btn:disabled { opacity: 1; cursor: default; color: var(--text-muted); }
+.btn.primary:disabled,
+:is(.page, .canvas-page) .btn.primary:disabled {
+  background: var(--surface-2);
+  border-color: var(--line-soft);
+  color: var(--text-muted);
+  font-weight: 600;
+}
 
 /* Счётчики: заголовок карточки, журнал, свёрнутые блоки — один вид. */
 .count,
