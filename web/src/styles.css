@@ -19,6 +19,36 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.45;
+
+  /* ---------- токены (собраны по замерам x.com и ranobelib) ---------- */
+  /* шкала текста: пять ступеней */
+  --fs-page: 24px;      /* заголовок страницы */
+  --fs-section: 18px;   /* заголовок секции или карточки */
+  --fs-body: 15px;      /* основной текст */
+  --fs-secondary: 13px; /* второстепенный */
+  --fs-micro: 12px;     /* микро: метки, даты, счётчики */
+  --lh: 1.35;
+
+  /* шаг отступов: 4 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+
+  /* радиусы: три ступени */
+  --r-sm: 6px;   /* контролы */
+  --r-md: 10px;  /* вложенные блоки */
+  --r-lg: 14px;  /* карточки */
+
+  /* цвета: тёмная тема под фон #0e1116 */
+  --surface: #161a21;
+  --surface-2: #1b212b;
+  --text-muted: #8b94a6;
+  --line: #262c37;
+  --line-soft: #1f252f;
+  --hover-ink: #ffffff;
+  --focus: #6aa1ff;
 }
 
 * { box-sizing: border-box; }
@@ -415,4 +445,86 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
    .file-item-action объявлено ниже мобильного блока и иначе перебивает его. */
 @media (max-width: 768px) {
   .file-item-action { min-width: 40px; min-height: 40px; }
+}
+
+/* ---------- главная на токенах ----------
+   Только этот экран переведён на шкалу из замеров: пять размеров текста,
+   шаг отступов 4, три радиуса, состояния цветом без заливки.
+   Остальные экраны пока живут на старых правилах — разницу видно рядом. */
+.page-home { padding: var(--sp-6); gap: var(--sp-4); }
+.page-home h1 { font-size: var(--fs-page); line-height: var(--lh); font-weight: 600; letter-spacing: -0.01em; }
+.page-home .page-head-text p { margin: var(--sp-1) 0 0; font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
+.page-home .home { gap: var(--sp-4); }
+.page-home .card { padding: var(--sp-4); border-radius: var(--r-lg); border-color: var(--line); background: var(--surface); }
+.page-home .card-head { margin-bottom: var(--sp-3); }
+.page-home .card-head h2 { font-size: var(--fs-section); line-height: var(--lh); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+
+/* поля и кнопки: одна высота, один радиус, состояния цветом */
+.page-home .field { gap: var(--sp-2); }
+.page-home .field-label { font-size: var(--fs-secondary); line-height: var(--lh); color: var(--text-muted); }
+.page-home .field-hint { font-size: var(--fs-micro); line-height: var(--lh); }
+.page-home .launcher { gap: var(--sp-3); }
+.page-home select,
+.page-home input,
+.page-home .btn {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+}
+.page-home .btn { font-weight: 500; }
+.page-home .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.page-home .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.page-home .btn.primary:hover:not(:disabled) { background: #7db0ff; border-color: #7db0ff; color: var(--accent-ink); }
+.page-home .btn.danger { color: var(--danger); background: transparent; }
+.page-home .btn.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.page-home select:focus,
+.page-home input:focus,
+.page-home .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.page-home .btn:disabled { opacity: 0.45; cursor: default; }
+.page-home select:hover:not(:disabled) { border-color: var(--accent); }
+
+/* сессии: строка на токенах */
+.page-home .session { padding: var(--sp-3) 0; gap: var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.page-home .session-title { font-size: var(--fs-body); line-height: var(--lh); font-weight: 500; }
+.page-home .session-meta { gap: var(--sp-2); font-size: var(--fs-micro); line-height: var(--lh); }
+.page-home .session-meta .muted { font-size: var(--fs-micro); }
+.page-home .badge {
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-micro);
+  line-height: var(--lh);
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text-muted);
+}
+.page-home .session-actions { gap: var(--sp-2); }
+.page-home .session-actions .btn { height: 32px; min-height: 32px; font-size: var(--fs-secondary); }
+
+/* виджеты */
+.page-home .widgets { gap: var(--sp-3); }
+.page-home .widget { padding: var(--sp-4); border-radius: var(--r-md); border-color: var(--line-soft); background: var(--surface-2); }
+.page-home .widget-title { margin-bottom: var(--sp-2); font-size: var(--fs-secondary); line-height: var(--lh); font-weight: 500; color: var(--text-muted); }
+.page-home .clock { font-size: 24px; line-height: var(--lh); }
+.page-home .clock-date { font-size: var(--fs-micro); }
+.page-home .audit { gap: var(--sp-1); font-size: var(--fs-secondary); line-height: var(--lh); }
+.page-home .audit-time { font-size: var(--fs-micro); }
+.page-home .browser-text, .page-home .plugin-data { font-size: var(--fs-secondary); line-height: var(--lh); border-radius: var(--r-sm); }
+.page-home .empty { border-radius: var(--r-md); padding: var(--sp-4); gap: var(--sp-1); }
+.page-home .empty strong { font-size: var(--fs-body); }
+.page-home .empty p { font-size: var(--fs-secondary); line-height: var(--lh); }
+
+/* на телефоне цели нажатия остаются не меньше 40 px */
+@media (max-width: 768px) {
+  .page-home { padding: var(--sp-4); }
+  .page-home select, .page-home input, .page-home .btn { height: 40px; min-height: 40px; }
+  .page-home .session-actions .btn { height: 40px; min-height: 40px; }
 }
