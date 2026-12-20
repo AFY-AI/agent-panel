@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { Card, EmptyState, Page } from "../components/ui";
+import { Card, Page } from "../components/ui";
 import { Launcher } from "../components/Launcher";
 import { SessionList, useSessions } from "../components/SessionList";
 import { WidgetArea } from "../widgets/WidgetArea";
@@ -35,12 +35,12 @@ export function Home(props: { onOpen: (id: string) => void }) {
           <SessionList sessions={sessions} onOpen={props.onOpen} onChanged={refresh} />
         </Card>
 
-        <Card title="Расходы провайдеров">
-          {usage?.providers.length ? (
+        {usage && usage.providers.length > 0 && (
+          <Card title="Расходы провайдеров">
             <>
               <p className="muted">
-                {usage?.note}
-                {usage?.updatedAt ? ` · обновлено ${new Date(usage.updatedAt).toLocaleString("ru-RU")}` : ""}
+                {usage.note}
+                {usage.updatedAt ? ` · обновлено ${new Date(usage.updatedAt).toLocaleString("ru-RU")}` : ""}
               </p>
               <ul className="list">
                 {usage.providers.map((p) => (
@@ -55,10 +55,8 @@ export function Home(props: { onOpen: (id: string) => void }) {
                 ))}
               </ul>
             </>
-          ) : (
-            <EmptyState title="Нет данных" hint={usage?.note ?? "Файл расходов пока не создан."} />
-          )}
-        </Card>
+          </Card>
+        )}
 
         <Card title="Виджеты" className="wide">
           <WidgetArea />

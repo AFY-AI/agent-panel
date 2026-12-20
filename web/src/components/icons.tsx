@@ -1,0 +1,70 @@
+// Иконки навигации. Инлайн-SVG вместо глифов шрифта: глифы вроде ▣ и ◉ на части
+// систем рисуются как «тофу» (пустой прямоугольник), а SVG выглядит одинаково везде.
+const base = (size: number) => ({
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+});
+
+export function IconHome({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M4 10.7 12 4.2l8 6.5" />
+      <path d="M6.6 9.6V19.8h10.8V9.6" />
+    </svg>
+  );
+}
+
+export function IconServer({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3.6" y="4.6" width="16.8" height="6" rx="1.8" />
+      <rect x="3.6" y="13.4" width="16.8" height="6" rx="1.8" />
+      <path d="M7.2 7.6h.01M7.2 16.4h.01" />
+    </svg>
+  );
+}
+
+export function IconCanvas({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3.8" y="3.8" width="7" height="7" rx="1.4" />
+      <rect x="13.2" y="3.8" width="7" height="7" rx="1.4" />
+      <rect x="3.8" y="13.2" width="7" height="7" rx="1.4" />
+      <rect x="13.2" y="13.2" width="7" height="7" rx="1.4" />
+    </svg>
+  );
+}
+
+export function IconFile({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M6.4 3.8h7.2l4 4v12.4H6.4z" />
+      <path d="M13.4 3.9v4.1h4.1" />
+      <path d="M9.2 12.6h5.6M9.2 16h3.6" />
+    </svg>
+  );
+}
+
+export function IconFolder({ size = 16 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M3.8 7.2c0-1 .8-1.8 1.8-1.8h3.1l1.8 2.1h7.9c1 0 1.8.8 1.8 1.8v6.9c0 1-.8 1.8-1.8 1.8H5.6c-1 0-1.8-.8-1.8-1.8z" />
+    </svg>
+  );
+}
+
+export function IconDoc({ size = 16 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <path d="M7 3.9h6.6l3.4 3.4v12.8H7z" />
+      <path d="M13.4 4v3.5h3.5" />
+    </svg>
+  );
+}

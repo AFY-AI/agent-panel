@@ -206,7 +206,7 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
-      <div className="files-layout">
+      <div className={opened ? "files-layout open" : "files-layout"}>
         <Card className="files-browser">
           <div className="files-tools">
             <input
@@ -285,8 +285,8 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
           {total > 0 && filtered.length === 0 && <EmptyState title="Ничего не найдено" hint="Измени фильтр." />}
         </Card>
 
-        <Card className="files-editor">
-          {opened ? (
+        {opened && (
+          <Card className="files-editor">
             <>
               <div className="files-editor-head">
                 <strong title={opened.path}>
@@ -307,10 +307,8 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
               </div>
               <textarea spellCheck={false} aria-label="Содержимое файла" value={text} onChange={(e) => setText(e.target.value)} />
             </>
-          ) : (
-            <EmptyState title="Файл не открыт" hint="Выбери текстовый файл в списке слева. Редактор сохраняет до 1 МБ." />
-          )}
-        </Card>
+          </Card>
+        )}
       </div>
     </Page>
   );

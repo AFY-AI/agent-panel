@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { api, clearToken, getToken, setToken, UnauthorizedError } from "./api";
 import { Home } from "./pages/Home";
 import { Canvas } from "./pages/Canvas";
 import { Login } from "./pages/Login";
 import { Files } from "./pages/Files";
 import { Hosts } from "./pages/Hosts";
+import { IconCanvas, IconFile, IconHome, IconServer } from "./components/icons";
 
 type Page = "home" | "hosts" | "canvas" | "files";
 
-const PAGES: { id: Page; title: string; icon: string }[] = [
-  { id: "home", title: "Главная", icon: "◉" },
-  { id: "hosts", title: "Машины", icon: "⌂" },
-  { id: "canvas", title: "Холст", icon: "▦" },
-  { id: "files", title: "Файлы", icon: "▤" },
+const PAGES: { id: Page; title: string; icon: ComponentType<{ size?: number }> }[] = [
+  { id: "home", title: "Главная", icon: IconHome },
+  { id: "hosts", title: "Машины", icon: IconServer },
+  { id: "canvas", title: "Холст", icon: IconCanvas },
+  { id: "files", title: "Файлы", icon: IconFile },
 ];
 
 export function App() {
@@ -75,14 +76,17 @@ export function App() {
       </header>
 
       <nav className="tabs" aria-label="Разделы">
-        {PAGES.map((item) => (
-          <button key={item.id} className={page === item.id ? "tab-link active" : "tab-link"} onClick={() => goTo(item.id)}>
-            <span className="tab-icon" aria-hidden="true">
-              {item.icon}
-            </span>
-            <span className="tab-label">{item.title}</span>
-          </button>
-        ))}
+        {PAGES.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} className={page === item.id ? "tab-link active" : "tab-link"} onClick={() => goTo(item.id)}>
+              <span className="tab-icon" aria-hidden="true">
+                <Icon size={18} />
+              </span>
+              <span className="tab-label">{item.title}</span>
+            </button>
+          );
+        })}
       </nav>
 
       <main>

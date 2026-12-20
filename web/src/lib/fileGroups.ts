@@ -12,7 +12,7 @@ export interface FileEntry {
   modified: number;
 }
 
-export type CategoryId = "folders" | "code" | "docs" | "media" | "archives" | "system";
+export type CategoryId = "folders" | "code" | "docs" | "media" | "logs" | "archives" | "system";
 
 export interface CategoryDef {
   id: CategoryId;
@@ -27,6 +27,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "code", title: "Код", open: true },
   { id: "docs", title: "Текст и документы", open: true },
   { id: "media", title: "Изображения и медиа", open: true },
+  { id: "logs", title: "Логи и бэкапы", open: false, hint: "Вывод процессов, старые копии и бэкапы." },
   { id: "archives", title: "Архивы и бинарники", open: false },
   { id: "system", title: "Системное и служебное", open: false, hint: "Скрыто по умолчанию: служебные файлы, кэши, зависимости." },
 ];
@@ -49,7 +50,9 @@ const SYSTEM_NAMES = new Set([
   ".DS_Store", "Thumbs.db",
 ]);
 
-const SYSTEM_SUFFIX = [".log", ".map", ".lock", ".tmp", ".bak", ".swp", ".pyc", ".o", ".a"];
+const SYSTEM_SUFFIX = [".map", ".lock", ".swp", ".pyc", ".o", ".a"];
+const LOG_SUFFIX = [".log", ".err", ".out", ".bak", ".old", ".save"];
+const LOG_NAMES = new Set(["logs", "log", "backups", "backup", "archive", "archives", "old", "tmp"]);
 
 function extension(name: string): string {
   const clean = name.toLowerCase();
@@ -65,10 +68,21 @@ export function isSystemEntry(entry: FileEntry): boolean {
   return SYSTEM_SUFFIX.some((suffix) => name.endsWith(suffix));
 }
 
+function isLogEntry(entry: FileEntry): boolean {
+  const name = entry.name.toLowerCase();
+  if (LOG_NAMES.has(name)) return true;
+  if (name.includes(".bak")) return true;
+  return LOG_SUFFIX.some((suffix) => name.endsWith(suffix));
+}
+
 export function categorize(entry: FileEntry): CategoryId {
-  if (entry.kind === "directory") return isSystemEntry(entry) ? "system" : "folders";
+  if (entry.kind === "directory") {
+    if (isSystemEntry(entry)) return "system";
+    return isLogEntry(entry) ? "logs" : "folders";
+  }
   if (entry.kind === "link") return "system";
   if (isSystemEntry(entry)) return "system";
+  if (isLogEntry(entry)) return "logs";
   const ext = extension(entry.name);
   if (CODE.has(ext)) return "code";
   if (DOCS.has(ext)) return "docs";

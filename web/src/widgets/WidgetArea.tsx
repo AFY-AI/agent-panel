@@ -21,6 +21,7 @@ export function WidgetArea() {
   useEffect(() => {
     api<WidgetInfo[]>("/widgets").then(setWidgets).catch(console.error);
   }, []);
+  if (widgets.length === 0) return null;
   return (
     <div className="widgets">
       {widgets.map((w) => {
@@ -54,22 +55,73 @@ function ClockWidget() {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
-  return <div className="clock">{now.toLocaleTimeString("ru-RU")}</div>;
+  return (
+    <div className="clock">
+      {now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
+      <span className="clock-date">{now.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span>
+    </div>
+  );
+}
+
+// Что показывать человеку. Служебные записи (каждый запрос к API) — шум,
+// поэтому их отбрасываем, а одинаковые события подряд сворачиваем в одну строку со счётчиком.
+const LABELS: Record<string, string> = {
+  "session.create": "сессия запущена",
+  "session.kill": "сессия остановлена",
+  "session.reap": "сессия закрыта по таймауту",
+  "file.save": "файл сохранён",
+  "file.create": "создан файл или папка",
+  "file.delete": "удаление файла",
+  "file.move": "файл перемещён",
+  "host.create": "машина добавлена",
+  "host.update": "машина изменена",
+  "host.delete": "машина удалена",
+  "host.probe": "проверка машины",
+  "auth.fail": "неудачный вход",
+  "ws.auth.fail": "неудачный вход в терминал",
+  "server.start": "панель запущена",
+  "browser.fetch": "чтение страницы",
+};
+
+const NOISE = new Set(["api.request", "ws.attach"]);
+
+interface Row {
+  action: string;
+  ts: string;
+  count: number;
+}
+
+function group(rows: { action?: unknown; ts?: unknown }[]): Row[] {
+  const out: Row[] = [];
+  for (const row of rows) {
+    const action = String(row.action ?? "");
+    if (!action || NOISE.has(action)) continue;
+    const known = LABELS[action] || action.endsWith(".fail") || action.startsWith("file.");
+    if (!known) continue;
+    const ts = String(row.ts ?? "");
+    const last = out[out.length - 1];
+    if (last && last.action === action) last.count += 1;
+    else out.push({ action, ts, count: 1 });
+  }
+  return out.slice(0, 6);
 }
 
 function AuditWidget() {
-  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [rows, setRows] = useState<{ action?: unknown; ts?: unknown }[]>([]);
   useEffect(() => {
-    api<Record<string, unknown>[]>("/audit?limit=8").then(setRows).catch(console.error);
+    api<{ action?: unknown; ts?: unknown }[]>("/audit?limit=60").then(setRows).catch(console.error);
   }, []);
+  const items = group(rows);
+  if (items.length === 0) return <p className="muted">Пока ничего не происходило.</p>;
   return (
     <ul className="audit">
-      {rows.map((r, i) => (
+      {items.map((row, i) => (
         <li key={i}>
-          <code>{String(r.ts ?? "").slice(11, 19)}</code> {String(r.action ?? "")}
+          <span className="audit-time">{row.ts.slice(11, 16)}</span>
+          <span className="audit-text">{LABELS[row.action] ?? row.action}</span>
+          {row.count > 1 && <span className="count">×{row.count}</span>}
         </li>
       ))}
     </ul>
   );
 }
-
