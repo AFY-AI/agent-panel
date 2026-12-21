@@ -373,7 +373,7 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 .file-entry { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 10px 4px; cursor: pointer; }
 .file-entry:hover { color: var(--accent); }
 .file-icon { color: var(--accent); min-width: 18px; text-align: center; }
-.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.file-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
 .file-size { font-size: 12px; }
 .crumbs { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
 .crumbs button { background: transparent; border: none; color: var(--accent); cursor: pointer; font: inherit; font-size: var(--fs-secondary); padding: 4px 2px; border-radius: var(--r-sm); }
