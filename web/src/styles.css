@@ -441,6 +441,10 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   .files-editor { min-height: 320px; }
   .files-editor textarea { min-height: 240px; }
   .files-read { padding: var(--sp-3); }
+  /* На телефоне иконки строки (правка, перенос, удаление) дублируют то, что есть
+     в открытом файле, и отнимают у имени половину ширины. Прячем их — имя получает
+     две полноценные строки, размер остаётся. */
+  .file-list li .file-item-action { display: none; }
   /* На телефоне путь в одну строку: середина пути не нужна, наверх ведёт «↑ Выше». */
   .crumbs { flex-wrap: nowrap; overflow: hidden; }
   .crumbs button { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
