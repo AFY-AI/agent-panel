@@ -4,6 +4,7 @@ import { Button, Card, Collapsible, EmptyState, Notice, Page } from "../componen
 import { IconPencil, IconMove, IconTrash, IconPlus, IconRefresh, IconArrowUpRight } from "../components/icons";
 import { IconFile, IconFolder } from "../components/icons";
 import { formatSize, groupEntries, isTextFile, type FileEntry } from "../lib/fileGroups";
+import { Markdown, isMarkdownPath } from "../components/Markdown";
 
 type Listing = { root: string; path: string; entries: FileEntry[] };
 type FileData = { path: string; content: string; modified: number };
@@ -31,6 +32,7 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
+  const [mode, setMode] = useState<"read" | "edit">("read");
   const dirty = opened !== null && text !== opened.content;
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
       const data = await api<FileData>(`/files/content?path=${encodeURIComponent(entry.path)}`);
       setOpened(data);
       setText(data.content);
+      setMode("read");
     } catch (e) {
       setNotice({ tone: "error", text: (e as Error).message });
     }
@@ -108,8 +111,11 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
         body: JSON.stringify({ path: opened.path, content: text, modified: opened.modified }),
       });
       setOpened({ ...opened, content: text, modified: result.modified });
-      setNotice({ tone: "ok", text: "Сохранено" });
+      setMode("read");
+      // load() сбрасывает уведомление, поэтому сначала обновляем список, потом пишем «сохранено»
       await load(folder);
+      const at = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      setNotice({ tone: "ok", text: `Сохранено в ${at}` });
     } catch (e) {
       setNotice({ tone: "error", text: (e as Error).message });
     } finally {
@@ -297,11 +303,21 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
           <Card className="files-editor">
             <>
               <div className="files-editor-head">
+                <button className="files-back" onClick={leaveEditor} aria-label="Вернуться к списку файлов">
+                  <span aria-hidden="true">←</span> К списку
+                </button>
                 <strong title={opened.path}>
                   {opened.path}
                   {dirty ? " *" : ""}
                 </strong>
-                <Button onClick={leaveEditor}>Закрыть</Button>
+              </div>
+              <div className="files-modes" role="group" aria-label="Режим документа">
+                <button aria-pressed={mode === "read"} className={mode === "read" ? "on" : ""} onClick={() => setMode("read")}>
+                  Чтение
+                </button>
+                <button aria-pressed={mode === "edit"} className={mode === "edit" ? "on" : ""} onClick={() => setMode("edit")}>
+                  Правка
+                </button>
               </div>
               <div className="files-actions">
                 <Button variant="primary" disabled={!dirty || busy} onClick={save}>
@@ -313,7 +329,15 @@ export function Files(props: { onDirtyChange: (dirty: boolean) => void }) {
                   Удалить
                 </Button>
               </div>
-              <textarea spellCheck={false} aria-label="Содержимое файла" value={text} onChange={(e) => setText(e.target.value)} />
+              {mode === "edit" ? (
+                <textarea spellCheck={false} aria-label="Содержимое файла" value={text} onChange={(e) => setText(e.target.value)} />
+              ) : isMarkdownPath(opened.path) ? (
+                <article className="files-read">
+                  <Markdown text={text} />
+                </article>
+              ) : (
+                <pre className="files-read files-read-plain">{text}</pre>
+              )}
             </>
           </Card>
         )}

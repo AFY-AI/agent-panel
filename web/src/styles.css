@@ -432,9 +432,15 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 }
 
 @media (max-width: 900px) {
-  .files-layout { grid-template-columns: 1fr; }
+  /* На узком экране список и документ не стоят рядом: открытый документ занимает всё,
+     а к списку возвращает кнопка в шапке редактора. Правило для .open обязательно:
+     без него двухколоночное .files-layout.open перебивало медиазапрос по специфичности. */
+  .files-layout,
+  .files-layout.open { grid-template-columns: 1fr; }
+  .files-layout.open .files-browser { display: none; }
   .files-editor { min-height: 320px; }
   .files-editor textarea { min-height: 240px; }
+  .files-read { padding: var(--sp-3); }
 }
 
 /* ---------- холст и терминалы ---------- */
@@ -742,3 +748,109 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   .segmented { height: 40px; }
   .zoom, .zoom input[type="range"] { height: 40px; }
 }
+
+
+/* ---------- седьмой проход: документы в панели ---------- */
+/* Редактор документа: возврат к списку, переключатель чтение/правка, отрендеренный markdown. */
+.files-editor-head { justify-content: flex-start; gap: var(--sp-2); }
+.files-editor-head strong { flex: 1; min-width: 0; }
+.files-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-secondary);
+  cursor: pointer;
+}
+.files-back:hover { color: var(--text); border-color: var(--line-soft); }
+
+.files-modes {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  margin-bottom: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+}
+.files-modes button {
+  height: 28px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-secondary);
+  cursor: pointer;
+}
+.files-modes button:hover:not(:disabled) { color: var(--text); border-color: transparent; }
+.files-modes button.on { background: var(--surface-2); color: var(--text); }
+
+.files-read {
+  flex: 1;
+  min-height: 320px;
+  padding: var(--sp-4);
+  background: var(--term-bg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  overflow-wrap: anywhere;
+}
+.files-read-plain {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.md { max-width: 72ch; font-size: var(--fs-body); line-height: 1.6; color: var(--text); }
+.md > :first-child { margin-top: 0; }
+.md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.4em 0 0.5em; font-weight: 600; line-height: 1.25; color: var(--text); }
+.md h2 { font-size: 20px; }
+.md h3 { font-size: 17px; }
+.md h4 { font-size: 15px; }
+.md h5, .md h6 { font-size: var(--fs-body); color: var(--text-muted); }
+.md p { margin: 0 0 0.85em; }
+.md ul, .md ol { margin: 0 0 0.9em; padding-left: 1.4em; }
+.md li { margin: 0 0 0.3em; }
+.md li::marker { color: var(--text-muted); }
+.md a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(29, 155, 240, 0.35); }
+.md a:hover { color: var(--accent-hover); border-bottom-color: var(--accent-hover); }
+.md strong { font-weight: 600; color: #ffffff; }
+.md em { font-style: italic; }
+.md code {
+  padding: 1px 5px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+}
+.md pre.md-code {
+  margin: 0 0 1em;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+}
+.md pre.md-code code { padding: 0; background: transparent; font-size: 13px; }
+.md blockquote {
+  margin: 0 0 1em;
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--text-muted);
+}
+.md hr { margin: 1.3em 0; border: 0; border-top: 1px solid var(--line-soft); }
+.md-table-wrap { margin: 0 0 1em; overflow-x: auto; }
+.md-table { width: 100%; border-collapse: collapse; font-size: var(--fs-secondary); }
+.md-table th, .md-table td { padding: 6px 10px; border: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.md-table th { background: var(--surface-2); font-weight: 600; }
