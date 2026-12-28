@@ -12,7 +12,7 @@ import { listProjects } from "./projects.js";
 import { createSession, getSession, injectPassword, killAll, killSession, listSessions, startReaper, touchSession } from "./sessions.js";
 import { listWidgets, providerUsage, widgetData } from "./plugins.js";
 import { fetchPage } from "./browser.js";
-import { listFiles, readFile, saveFile, createItem, moveItem, deleteItem } from "./files.js";
+import { listFiles, readFile, readTree, saveFile, createItem, moveItem, deleteItem } from "./files.js";
 import { createHost, deleteHost, listHosts, probeHost, updateHost } from "./hosts.js";
 import { requestJson, requestJsonError } from "./request-body.js";
 
@@ -147,6 +147,8 @@ function fileAction(action: string, handler: (body: any) => unknown) {
   };
 }
 api.get("/files", fileAction("list", (p) => listFiles(p.path ?? "")));
+// Всё дерево папки одним ответом: холсту проекта иначе нужен запрос на каждую папку.
+api.get("/tree", fileAction("tree", (p) => readTree(p.path ?? "", { depth: Number(p.depth), limit: Number(p.limit) })));
 api.get("/files/content", fileAction("read", (p) => readFile(p.path)));
 api.put("/files/content", fileAction("save", (p) => saveFile(p.path, p.content, p.modified)));
 api.post("/files", fileAction("create", (p) => createItem(p.path, p.kind)));

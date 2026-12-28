@@ -35,66 +35,59 @@ function label(name: string) {
   return name.replace(DOC_EXT, "");
 }
 
-function list(path: string) {
-  return api<Listing>(`/files?path=${encodeURIComponent(path)}`);
-}
-
 function isHidden(name: string) {
   return name.startsWith(".") && name !== LAYOUT_FILE;
 }
 
+type TreeResponse = {
+  path: string;
+  entries: { name: string; path: string; kind: "file" | "directory" | "link"; size: number; children?: TreeResponse["entries"] }[];
+  truncated: boolean;
+  count: number;
+};
+
 /**
  * Обходит папку проекта и собирает по файлу на узел.
  * Рамка — папка верхнего уровня, внутри все файлы на любой глубине.
- * Папки читаются волнами по 24 запроса: 49 папок — это три волны, а не 49 круговых поездок.
+ * Всё дерево приходит одним ответом /api/tree: 49 папок — один запрос вместо 49.
  */
 export async function loadProjectTree(projectPath: string): Promise<ProjectTree> {
   const started = performance.now();
-  const root = await list(projectPath);
-
+  const tree = await api<TreeResponse>(`/tree?path=${encodeURIComponent(projectPath)}&depth=16`);
   const buckets = new Map<string, TreeFile[]>();
   const top: { key: string; title: string; path: string }[] = [];
   const loose: TreeFile[] = [];
+  let folderCount = 1; // сам корень проекта
 
-  for (const entry of root.entries) {
-    if (entry.kind === "directory") {
-      if (SKIP_DIRS.has(entry.name) || isHidden(entry.name)) continue;
-      top.push({ key: entry.name, title: entry.name, path: entry.path });
-    } else if (entry.kind === "file") {
-      if (isHidden(entry.name) || entry.name === LAYOUT_FILE) continue;
-      loose.push({ path: entry.path, name: entry.name, label: label(entry.name), size: entry.size });
+  const collect = (nodes: TreeResponse["entries"], key: string, bucket: TreeFile[]) => {
+    for (const node of nodes) {
+      if (node.kind === "directory") {
+        if (SKIP_DIRS.has(node.name) || isHidden(node.name)) continue;
+        folderCount++;
+        collect(node.children ?? [], key, bucket);
+      } else if (node.kind === "file") {
+        if (isHidden(node.name) || node.name === LAYOUT_FILE) continue;
+        bucket.push({ path: node.path, name: node.name, label: label(node.name), size: node.size });
+      }
+    }
+  };
+
+  for (const node of tree.entries) {
+    if (node.kind === "directory") {
+      if (SKIP_DIRS.has(node.name) || isHidden(node.name)) continue;
+      const bucket: TreeFile[] = [];
+      buckets.set(node.name, bucket);
+      folderCount++; // сама папка верхнего уровня тоже считается
+      top.push({ key: node.name, title: node.name, path: node.path });
+      collect(node.children ?? [], node.name, bucket);
+    } else if (node.kind === "file") {
+      if (isHidden(node.name) || node.name === LAYOUT_FILE) continue;
+      loose.push({ path: node.path, name: node.name, label: label(node.name), size: node.size });
     }
   }
 
-  let frontier = top.map((t) => ({ path: t.path, key: t.key }));
-  const waveSize = 24;
-  let folderCount = 1; // сам корень проекта
-
-  while (frontier.length > 0) {
-    const wave = frontier.splice(0, waveSize);
-    const listings = await Promise.all(wave.map((w) => list(w.path).catch(() => null)));
-    listings.forEach((listing, i) => {
-      if (!listing) return;
-      const key = wave[i].key;
-      folderCount++;
-      const bucket = buckets.get(key) ?? [];
-      buckets.set(key, bucket);
-      for (const entry of listing.entries) {
-        if (entry.kind === "directory") {
-          if (SKIP_DIRS.has(entry.name) || isHidden(entry.name)) continue;
-          frontier.push({ path: entry.path, key });
-        } else if (entry.kind === "file") {
-          if (isHidden(entry.name) || entry.name === LAYOUT_FILE) continue;
-          bucket.push({ path: entry.path, name: entry.name, label: label(entry.name), size: entry.size });
-        }
-      }
-    });
-  }
-
   const folders: TreeFolder[] = [];
-  if (loose.length > 0) {
-    folders.push({ key: "", title: ROOT_TITLE, files: loose.sort(byName) });
-  }
+  if (loose.length > 0) folders.push({ key: "", title: ROOT_TITLE, files: loose.sort(byName) });
   for (const t of top) {
     const files = (buckets.get(t.key) ?? []).sort(byName);
     if (files.length === 0) continue; // пустая папка не рисуется: рамка без узлов только мешает
