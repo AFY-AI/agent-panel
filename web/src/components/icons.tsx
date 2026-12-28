@@ -130,3 +130,14 @@ export function IconPlus({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+export function IconProject({ size = 18 }: { size?: number }) {
+  return (
+    <svg {...base(size)}>
+      <circle cx="6.2" cy="6.4" r="2.4" />
+      <circle cx="17.8" cy="6.4" r="2.4" />
+      <circle cx="12" cy="17.6" r="2.4" />
+      <path d="M8.3 7.4l2.5 7.6M15.7 7.4l-2.5 7.6M8.6 6.4h6.8" />
+    </svg>
+  );
+}

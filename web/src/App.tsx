@@ -4,15 +4,17 @@ import { Home } from "./pages/Home";
 import { Canvas } from "./pages/Canvas";
 import { Login } from "./pages/Login";
 import { Files } from "./pages/Files";
+import { Project } from "./pages/Project";
 import { Hosts } from "./pages/Hosts";
-import { IconCanvas, IconFile, IconHome, IconServer } from "./components/icons";
+import { IconCanvas, IconFile, IconHome, IconProject, IconServer } from "./components/icons";
 
-type Page = "home" | "hosts" | "canvas" | "files";
+type Page = "home" | "hosts" | "canvas" | "project" | "files";
 
 const PAGES: { id: Page; title: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: "home", title: "Главная", icon: IconHome },
   { id: "hosts", title: "Машины", icon: IconServer },
   { id: "canvas", title: "Холст", icon: IconCanvas },
+  { id: "project", title: "Проект", icon: IconProject },
   { id: "files", title: "Файлы", icon: IconFile },
 ];
 
@@ -102,6 +104,7 @@ export function App() {
       <main>
         {page === "home" && <Home onOpen={openOnCanvas} />}
         {page === "hosts" && <Hosts onOpenSession={openOnCanvas} />}
+        {page === "project" && <Project />}
         {page === "files" && <Files onDirtyChange={onDirtyChange} />}
         {page === "canvas" && (
           <Canvas

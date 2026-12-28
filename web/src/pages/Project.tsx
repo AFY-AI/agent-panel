@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../api";
+import { ProjectCanvas } from "../components/ProjectCanvas";
+import { Button, EmptyState, Notice } from "../components/ui";
+import { IconFolder, IconRefresh } from "../components/icons";
+import {
+  autoArrange,
+  loadProjectTree,
+  mergePositions,
+  readLayout,
+  writeLayout,
+  type FramePos,
+  type ProjectTree,
+} from "../lib/projectTree";
+
+const STORE_KEY = "agent-panel-project";
+
+type Listing = { root: string; path: string; entries: { name: string; path: string; kind: string }[] };
+
+function basename(path: string) {
+  return path.split("/").filter(Boolean).at(-1) ?? "проект";
+}
+
+/** Выбор папки проекта: только папки, с хлебными крошками от корня панели. */
+function FolderPicker(props: { start: string; onPick: (path: string) => void; onCancel: () => void }) {
+  const [path, setPath] = useState(props.start);
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    api<Listing>(`/files?path=${encodeURIComponent(path)}`)
+      .then((data) => {
+        if (!alive) return;
+        setListing(data);
+        setError("");
+      })
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+
+  const crumbs = ["", ...path.split("/").filter(Boolean).map((_, i, all) => all.slice(0, i + 1).join("/"))];
+  const dirs = (listing?.entries ?? []).filter((e) => e.kind === "directory");
+
+  return (
+    <div className="pc-picker-backdrop" onClick={props.onCancel}>
+      <div className="pc-picker" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Папка проекта">
+        <div className="pc-picker-head">
+          <strong>Папка проекта</strong>
+          <Button variant="quiet" onClick={props.onCancel}>
+            Отмена
+          </Button>
+        </div>
+        <div className="crumbs">
+          {crumbs.map((crumb, i) => (
+            <button key={crumb || "root"} onClick={() => setPath(crumb)} disabled={i === crumbs.length - 1}>
+              {crumb ? crumb.split("/").at(-1) : "корень"}
+            </button>
+          ))}
+        </div>
+        {error && <Notice tone="error">{error}</Notice>}
+        <ul className="pc-picker-list">
+          {path !== "" && (
+            <li>
+              <button className="pc-picker-item" onClick={() => setPath(path.split("/").slice(0, -1).join("/"))}>
+                <IconFolder size={16} /> <span className="muted">Выше</span>
+              </button>
+            </li>
+          )}
+          {dirs.map((dir) => (
+            <li key={dir.path}>
+              <button className="pc-picker-item" onClick={() => setPath(dir.path)}>
+                <IconFolder size={16} /> <span>{dir.name}</span>
+              </button>
+            </li>
+          ))}
+          {dirs.length === 0 && !error && <li className="muted pc-picker-empty">Вложенных папок нет</li>}
+        </ul>
+        <div className="pc-picker-foot">
+          <span className="muted">{path || "корень"}</span>
+          <Button variant="primary" onClick={() => props.onPick(path)}>
+            Открыть холст
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Project() {
+  const [project, setProject] = useState<string | null>(() => localStorage.getItem(STORE_KEY));
+  const [tree, setTree] = useState<ProjectTree | null>(null);
+  const [frames, setFrames] = useState<Record<string, FramePos>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState<"idle" | "saving" | "ok" | "fail">("idle");
+  const [picking, setPicking] = useState(false);
+
+  const saveTimer = useRef<number | null>(null);
+  const pending = useRef<{ project: string; frames: Record<string, FramePos> } | null>(null);
+
+  const flush = useCallback(async () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const job = pending.current;
+    if (!job) return;
+    pending.current = null;
+    setSaved("saving");
+    try {
+      await writeLayout(job.project, { version: 1, frames: job.frames });
+      setSaved("ok");
+    } catch {
+      setSaved("fail");
+    }
+  }, []);
+
+  const scheduleSave = useCallback(
+    (target: string, next: Record<string, FramePos>) => {
+      pending.current = { project: target, frames: next };
+      setSaved("saving");
+      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(() => void flush(), 500);
+    },
+    [flush],
+  );
+
+  const load = useCallback(async (path: string) => {
+    setLoading(true);
+    setError("");
+    try {
+      const nextTree = await loadProjectTree(path);
+      const layout = await readLayout(path);
+      // Сохранённая раскладка главнее; первый заход в папку раскладываем автоматически.
+      const nextFrames = layout ? mergePositions(nextTree.folders, layout.frames) : autoArrange(nextTree.folders);
+      setTree(nextTree);
+      setFrames(nextFrames);
+      if (!layout) {
+        // Первый заход в папку: раскладываем и сразу сохраняем, чтобы следующий заход был тем же.
+        pending.current = { project: path, frames: nextFrames };
+        void flush();
+      } else {
+        setSaved("idle");
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      setTree(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [flush]);
+
+  useEffect(() => {
+    if (project) void load(project);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  const choose = (path: string) => {
+    setPicking(false);
+    localStorage.setItem(STORE_KEY, path);
+    if (path === project) void load(path);
+    else setProject(path);
+  };
+
+  const onMove = (key: string, pos: FramePos) => {
+    const next = { ...frames, [key]: pos };
+    setFrames(next);
+    if (project) scheduleSave(project, next);
+  };
+
+  const onArrange = () => {
+    if (!tree) return;
+    const next = autoArrange(tree.folders);
+    setFrames(next);
+    if (project) scheduleSave(project, next);
+  };
+
+  if (!project) {
+    return (
+      <div className="pc-page">
+        <EmptyState
+          title="Холст проекта"
+          hint="Выбери папку проекта на сервере — холст нарисует рамки папок и узлы документов."
+          action={
+            <Button variant="primary" onClick={() => setPicking(true)}>
+              Выбрать папку
+            </Button>
+          }
+        />
+        {picking && <FolderPicker start="projects" onPick={choose} onCancel={() => setPicking(false)} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="pc-page">
+      <header className="pc-bar">
+        <button className="pc-project" onClick={() => setPicking(true)} title="Сменить папку проекта">
+          <IconFolder size={16} />
+          <span>{basename(project)}</span>
+        </button>
+        {tree && (
+          <span className="pc-stats muted">
+            {tree.fileCount} файлов · {tree.folderCount} папок · загрузка {tree.ms} мс
+            {saved === "saving" && " · сохраняю раскладку"}
+            {saved === "ok" && " · раскладка сохранена"}
+            {saved === "fail" && " · раскладка не сохранилась"}
+          </span>
+        )}
+        <span className="spacer" />
+        <Button variant="quiet" onClick={() => void load(project)} busy={loading} title="Перечитать папки проекта">
+          <IconRefresh size={16} /> Обновить
+        </Button>
+      </header>
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {loading && !tree && <p className="muted pc-loading">Читаю папки проекта…</p>}
+
+      {tree && tree.folders.length === 0 && (
+        <EmptyState title="В папке нет документов" hint="Холст рисует папки верхнего уровня и файлы внутри них." />
+      )}
+
+      {tree && tree.folders.length > 0 && <ProjectCanvas folders={tree.folders} frames={frames} onMove={onMove} onArrange={onArrange} />}
+
+      {picking && <FolderPicker start={project} onPick={choose} onCancel={() => setPicking(false)} />}
+    </div>
+  );
+}
