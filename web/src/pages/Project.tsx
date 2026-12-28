@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { DocumentWindow } from "../components/DocumentWindow";
 import { ProjectCanvas } from "../components/ProjectCanvas";
 import { Button, EmptyState, Notice } from "../components/ui";
 import { IconFolder, IconRefresh } from "../components/icons";
@@ -11,6 +12,7 @@ import {
   writeLayout,
   type FramePos,
   type ProjectTree,
+  type TreeFile,
 } from "../lib/projectTree";
 
 const STORE_KEY = "agent-panel-project";
@@ -102,6 +104,7 @@ export function Project() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<"idle" | "saving" | "ok" | "fail">("idle");
   const [picking, setPicking] = useState(false);
+  const [opened, setOpened] = useState<TreeFile | null>(null);
 
   const saveTimer = useRef<number | null>(null);
   const pending = useRef<{ project: string; frames: Record<string, FramePos> } | null>(null);
@@ -239,7 +242,11 @@ export function Project() {
         <EmptyState title="В папке нет документов" hint="Холст рисует папки верхнего уровня и файлы внутри них." />
       )}
 
-      {tree && tree.folders.length > 0 && <ProjectCanvas folders={tree.folders} frames={frames} onMove={onMove} onArrange={onArrange} />}
+      {tree && tree.folders.length > 0 && (
+        <ProjectCanvas folders={tree.folders} frames={frames} onMove={onMove} onArrange={onArrange} onOpenNode={setOpened}>
+          {opened && <DocumentWindow path={opened.path} onClose={() => setOpened(null)} />}
+        </ProjectCanvas>
+      )}
 
       {picking && <FolderPicker start={project} onPick={choose} onCancel={() => setPicking(false)} />}
     </div>

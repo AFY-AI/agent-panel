@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import {
   FRAME_HEAD,
   NODE_H,
@@ -7,6 +7,7 @@ import {
   layoutBounds,
   nodePosition,
   type FramePos,
+  type TreeFile,
   type TreeFolder,
 } from "../lib/projectTree";
 
@@ -21,6 +22,9 @@ type Props = {
   frames: Record<string, FramePos>;
   onMove: (key: string, pos: FramePos) => void;
   onArrange: () => void;
+  onOpenNode: (file: TreeFile) => void;
+  /** Слой поверх холста: окно документа. */
+  children?: ReactNode;
 };
 
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -30,7 +34,7 @@ const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
  * Панорама и масштаб живут в ref и применяются прямо к DOM: 301 узел не перерисовывается
  * на каждый пиксель перетаскивания. React обновляется только когда двигается рамка или меняется раскладка.
  */
-export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
+export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, children }: Props) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const zoomLabelRef = useRef<HTMLSpanElement | null>(null);
@@ -119,19 +123,21 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
 
   // ---------- жесты: панорама одним пальцем, щипок двумя ----------
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pan = useRef<{ x: number; y: number; viewX: number; viewY: number } | null>(null);
+  const pan = useRef<{ x: number; y: number; viewX: number; viewY: number; moved: boolean } | null>(null);
   const pinch = useRef<{ dist: number; mx: number; my: number; z: number; viewX: number; viewY: number } | null>(null);
 
+  // Захват указателя берём только когда человек реально поехал: иначе обычный клик
+  // по узлу не дойдёт до кнопки документа.
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    viewport.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
-      pan.current = { x: e.clientX, y: e.clientY, viewX: view.current.x, viewY: view.current.y };
+      pan.current = { x: e.clientX, y: e.clientY, viewX: view.current.x, viewY: view.current.y, moved: false };
       pinch.current = null;
-      viewport.classList.add("is-panning");
     } else if (pointers.current.size === 2) {
+      viewport.setPointerCapture(e.pointerId);
+      viewport.classList.add("is-panning");
       const [a, b] = [...pointers.current.values()];
       pinch.current = {
         dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
@@ -167,11 +173,15 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
     }
 
     if (pan.current) {
-      view.current = {
-        z: view.current.z,
-        x: pan.current.viewX + (e.clientX - pan.current.x),
-        y: pan.current.viewY + (e.clientY - pan.current.y),
-      };
+      const dx = e.clientX - pan.current.x;
+      const dy = e.clientY - pan.current.y;
+      if (!pan.current.moved) {
+        if (Math.hypot(dx, dy) < 4) return;
+        pan.current.moved = true;
+        viewport.setPointerCapture(e.pointerId);
+        viewport.classList.add("is-panning");
+      }
+      view.current = { z: view.current.z, x: pan.current.viewX + dx, y: pan.current.viewY + dy };
       apply();
     }
   };
@@ -185,7 +195,7 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
       viewport?.classList.remove("is-panning");
     } else if (pointers.current.size === 1) {
       const [only] = [...pointers.current.values()];
-      pan.current = { x: only.x, y: only.y, viewX: view.current.x, viewY: view.current.y };
+      pan.current = { x: only.x, y: only.y, viewX: view.current.x, viewY: view.current.y, moved: true };
       pinch.current = null;
     }
   };
@@ -262,14 +272,16 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
               {folder.files.map((file, index) => {
                 const at = nodePosition(index, size.cols);
                 return (
-                  <div
+                  <button
+                    type="button"
                     className="pc-node"
                     key={file.path}
                     title={file.path}
                     style={{ left: at.x, top: at.y, width: NODE_W, height: NODE_H }}
+                    onClick={() => onOpenNode(file)}
                   >
                     {file.label}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -296,6 +308,8 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
           <span className="short">разложить</span>
         </button>
       </div>
+
+      {children}
 
       <p className="pc-hint">Рамку тяни за заголовок. Колесо — панорама, ctrl+колесо или щипок — масштаб.</p>
     </div>

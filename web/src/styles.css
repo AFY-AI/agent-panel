@@ -1061,3 +1061,104 @@ main { min-height: 0; overflow: auto; scrollbar-gutter: stable; }
   .pc-zoom { min-width: 36px; }
   .pc-node { font-size: 12px; }
 }
+
+/* ---------- девятый проход: окно документа ---------- */
+/* Узел стал кнопкой: убираем кнопочное оформление, оставляем вид плашки. */
+button.pc-node { font: inherit; text-align: left; cursor: pointer; color: var(--text); }
+button.pc-node:hover { border-color: var(--accent); }
+button.pc-node:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.dw {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  width: min(760px, calc(100% - 64px));
+  height: min(560px, calc(100% - 64px));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  cursor: default;
+}
+.dw-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+  padding: 8px 8px 8px var(--sp-3);
+  border-bottom: 1px solid var(--line-soft);
+  cursor: grab;
+  touch-action: none;
+}
+.dw-head:active { cursor: grabbing; }
+.dw-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.dw-title strong { font-size: var(--fs-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-path { font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.dw-head-actions { display: flex; align-items: center; gap: var(--sp-2); flex: 0 0 auto; }
+.dw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.dw-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.dw-close:hover { color: var(--text); border-color: var(--line-soft); }
+.dw-bar { display: flex; align-items: center; gap: var(--sp-2); flex: 0 0 auto; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.dw-state { font-size: var(--fs-micro); }
+.dw-ask { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line-soft); background: rgba(255, 212, 0, 0.08); font-size: var(--fs-secondary); }
+.dw-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: var(--sp-3); gap: var(--sp-2); overflow: auto; }
+.dw-text {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  padding: var(--sp-3);
+  background: var(--term-bg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+.dw-read { flex: 1 1 auto; min-height: 0; padding: var(--sp-3); background: var(--term-bg); border: 1px solid var(--line-soft); border-radius: var(--r-sm); overflow-wrap: anywhere; }
+.dw-plain { margin: 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; line-height: 1.55; }
+.dw-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--muted) 50%);
+  opacity: 0.7;
+}
+.dw-resize:hover { opacity: 1; }
+
+/* Телефон: документ занимает весь экран поверх панели, размер не тянется. */
+.dw.full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  padding-top: env(safe-area-inset-top);
+}
+.dw.full .dw-head { cursor: default; padding-right: var(--sp-2); }
+.dw.full .dw-close { width: 40px; height: 40px; }
+.dw.full .dw-text { font-size: 16px; }
