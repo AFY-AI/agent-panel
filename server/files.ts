@@ -40,13 +40,76 @@ function statItem(full: string) {
   const s = fs.lstatSync(full);
   return { kind: s.isSymbolicLink() ? "link" : s.isDirectory() ? "directory" : s.isFile() ? "file" : "other", size: s.size, modified: s.mtimeMs };
 }
-export type TreeEntry = { name: string; path: string; kind: "file" | "directory" | "link"; size: number; children?: TreeEntry[] };
+export type TreeEntry = {
+  name: string;
+  path: string;
+  kind: "file" | "directory" | "link";
+  size: number;
+  children?: TreeEntry[];
+  /** Только при meta=1: метки из шапки файла и сырые цели ссылок из текста. */
+  tags?: string[];
+  links?: string[];
+};
+
+// Шапка файла: между первой строкой "---" и следующей "---".
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
+const WIKILINK = /\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g;
+const MDLINK = /\[[^\]]*\]\(\s*<?([^)>\s]+)>?(?:\s+"[^"]*")?\s*\)/g;
+const META_LIMIT = 512 * 1024;
+
+/** Метки документа: поле tags в шапке — строкой в скобках или списком. */
+export function parseTags(text: string): string[] {
+  const head = FRONTMATTER.exec(text);
+  if (!head) return [];
+  const lines = head[1].split(/\r?\n/);
+  const tags: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const inline = /^tags\s*:\s*(.*)$/.exec(lines[i]);
+    if (!inline) continue;
+    const rest = inline[1].trim();
+    if (rest.startsWith("[")) {
+      for (const part of rest.replace(/^\[|\]$/g, "").split(",")) {
+        const tag = part.trim().replace(/^["']|["']$/g, "");
+        if (tag) tags.push(tag);
+      }
+      continue;
+    }
+    if (rest) {
+      for (const part of rest.split(/[,\s]+/)) {
+        const tag = part.replace(/^["']|["']$/g, "");
+        if (tag) tags.push(tag);
+      }
+      continue;
+    }
+    // блочный список: строка "tags:", ниже пункты "- метка"
+    for (let j = i + 1; j < lines.length; j++) {
+      const item = /^\s*-\s*(.+)$/.exec(lines[j]);
+      if (!item) break;
+      const tag = item[1].trim().replace(/^["']|["']$/g, "");
+      if (tag) tags.push(tag);
+    }
+  }
+  return [...new Set(tags)];
+}
+
+/** Ссылки из текста: [[имя]] и markdown-ссылки. Внешние адреса не берём — они не ведут в проект. */
+export function parseLinks(text: string): string[] {
+  const out: string[] = [];
+  const body = text.replace(FRONTMATTER, "");
+  for (const m of body.matchAll(WIKILINK)) out.push(m[1].trim());
+  for (const m of body.matchAll(MDLINK)) {
+    const target = m[1].trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#")) continue;
+    out.push(target);
+  }
+  return [...new Set(out)];
+}
 
 /**
  * Дерево папки одним ответом: холсту проекта нужны все файлы сразу, а не по запросу на папку.
  * Глубина и общее число узлов ограничены, чтобы случайный огромный каталог не подвесил панель.
  */
-export function readTree(input: unknown, opts: { depth?: number; limit?: number } = {}) {
+export function readTree(input: unknown, opts: { depth?: number; limit?: number; meta?: boolean } = {}) {
   const { full, relative } = resolve(input);
   if (!fs.statSync(full).isDirectory()) throw new Error("Это не папка");
   const maxDepth = Math.min(Math.max(Math.trunc(Number(opts.depth) || 12), 1), 24);
@@ -89,7 +152,17 @@ export function readTree(input: unknown, opts: { depth?: number; limit?: number 
         } catch {
           /* файл исчез между чтением каталога и stat */
         }
-        out.push({ name: entry.name, path: childRel, kind: "file", size });
+        const file: TreeEntry = { name: entry.name, path: childRel, kind: "file", size };
+        if (opts.meta && size <= META_LIMIT) {
+          try {
+            const text = fs.readFileSync(childFull, "utf8");
+            file.tags = parseTags(text);
+            file.links = parseLinks(text);
+          } catch {
+            /* нечитаемый файл: остаётся без меток и ссылок */
+          }
+        }
+        out.push(file);
         count++;
       }
     }

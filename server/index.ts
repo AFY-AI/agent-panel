@@ -148,7 +148,7 @@ function fileAction(action: string, handler: (body: any) => unknown) {
 }
 api.get("/files", fileAction("list", (p) => listFiles(p.path ?? "")));
 // Всё дерево папки одним ответом: холсту проекта иначе нужен запрос на каждую папку.
-api.get("/tree", fileAction("tree", (p) => readTree(p.path ?? "", { depth: Number(p.depth), limit: Number(p.limit) })));
+api.get("/tree", fileAction("tree", (p) => readTree(p.path ?? "", { depth: Number(p.depth), limit: Number(p.limit), meta: p.meta === "1" })));
 api.get("/files/content", fileAction("read", (p) => readFile(p.path)));
 api.put("/files/content", fileAction("save", (p) => saveFile(p.path, p.content, p.modified)));
 api.post("/files", fileAction("create", (p) => createItem(p.path, p.kind)));

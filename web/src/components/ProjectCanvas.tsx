@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import type { ProjectGraph } from "../lib/projectGraph";
 import {
   FRAME_HEAD,
   NODE_H,
@@ -23,6 +24,10 @@ type Props = {
   onMove: (key: string, pos: FramePos) => void;
   onArrange: () => void;
   onOpenNode: (file: TreeFile) => void;
+  graph: ProjectGraph;
+  selected: string | null;
+  activeTag: string | null;
+  onSelect: (path: string | null) => void;
   /** Слой поверх холста: окно документа. */
   children?: ReactNode;
 };
@@ -34,7 +39,7 @@ const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
  * Панорама и масштаб живут в ref и применяются прямо к DOM: 301 узел не перерисовывается
  * на каждый пиксель перетаскивания. React обновляется только когда двигается рамка или меняется раскладка.
  */
-export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, children }: Props) {
+export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, graph, selected, activeTag, onSelect, children }: Props) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const zoomLabelRef = useRef<HTMLSpanElement | null>(null);
@@ -187,7 +192,10 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, 
   };
 
   const endPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wasPanning = pan.current?.moved ?? false;
+    const target = e.target as HTMLElement;
     pointers.current.delete(e.pointerId);
+    if (!wasPanning && (target === viewportRef.current || target === worldRef.current)) onSelect(null);
     const viewport = viewportRef.current;
     if (pointers.current.size === 0) {
       pan.current = null;
@@ -255,9 +263,66 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, 
     });
   };
 
+  // Геометрия для линий: узлы в мировых координатах, связи — из graph.
+  const nodeBoxes = new Map<string, { x: number; y: number; key: string }>();
+  for (const folder of folders) {
+    const pos = frames[folder.key];
+    if (!pos) continue;
+    const size = frameSize(folder.files.length);
+    folder.files.forEach((file, index) => {
+      const at = nodePosition(index, size.cols);
+      nodeBoxes.set(file.path, { x: pos.x + at.x, y: pos.y + at.y, key: folder.key });
+    });
+  }
+  const center = (x: number, y: number, w: number, h: number) => ({ x: x + w / 2, y: y + h / 2 });
+  const box = layoutBounds(folders, frames);
+  const frameCenters = new Map<string, { x: number; y: number }>();
+  for (const folder of folders) {
+    const pos = frames[folder.key];
+    if (!pos) continue;
+    const size = frameSize(folder.files.length);
+    frameCenters.set(folder.key, center(pos.x, pos.y, size.w, size.h));
+  }
+  const innerEdges = (key: string) => {
+    const frame = frames[key] ?? { x: 0, y: 0 };
+    return graph.edges
+      .filter((edge) => edge.fromKey === key && edge.toKey === key)
+      .map((edge) => {
+        const a = nodeBoxes.get(edge.from);
+        const b = nodeBoxes.get(edge.to);
+        if (!a || !b) return null;
+        // Если узлы стоят друг под другом, линия идёт сверху вниз, иначе — слева направо.
+        const vertical = Math.abs(a.y - b.y) > Math.abs(a.x - b.x);
+        const ax = a.x - frame.x;
+        const ay = a.y - frame.y;
+        const bx = b.x - frame.x;
+        const by = b.y - frame.y;
+        const forward = vertical ? ay <= by : ax <= bx;
+        return {
+          id: `${edge.from}->${edge.to}`,
+          vertical,
+          x1: vertical ? ax + NODE_W / 2 : forward ? ax + NODE_W : ax,
+          y1: vertical ? (forward ? ay + NODE_H : ay) : ay + NODE_H / 2,
+          x2: vertical ? bx + NODE_W / 2 : forward ? bx : bx + NODE_W,
+          y2: vertical ? (forward ? by : by + NODE_H) : by + NODE_H / 2,
+        };
+      })
+      .filter((edge): edge is { id: string; vertical: boolean; x1: number; y1: number; x2: number; y2: number } => edge !== null);
+  };
+
   return (
     <div className="pc-viewport" ref={viewportRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endPointer} onPointerCancel={endPointer}>
       <div className="pc-world" ref={worldRef}>
+        {graph.frameEdges.length > 0 && (
+          <svg className="pc-frame-edges" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} aria-hidden="true">
+            {graph.frameEdges.map((edge) => {
+              const a = frameCenters.get(edge.a);
+              const b = frameCenters.get(edge.b);
+              if (!a || !b) return null;
+              return <line key={`${edge.a}|${edge.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="pc-edge-frame" />;
+            })}
+          </svg>
+        )}
         {folders.map((folder) => {
           const pos = frames[folder.key] ?? { x: 0, y: 0 };
           const size = frameSize(folder.files.length);
@@ -269,16 +334,35 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange, onOpenNode, 
                 </span>
                 <span className="pc-frame-count">{folder.files.length}</span>
               </div>
+              {folder.files.length > 1 && innerEdges(folder.key).length > 0 && (
+                <svg className="pc-node-edges" viewBox={`0 0 ${size.w} ${size.h}`} width={size.w} height={size.h} aria-hidden="true">
+                  {innerEdges(folder.key).map((edge) => (
+                    <path
+                      key={edge.id}
+                      d={
+                        edge.vertical
+                          ? `M ${edge.x1} ${edge.y1} C ${edge.x1} ${edge.y1 + 24}, ${edge.x2} ${edge.y2 - 24}, ${edge.x2} ${edge.y2}`
+                          : `M ${edge.x1} ${edge.y1} C ${edge.x1 + 40} ${edge.y1}, ${edge.x2 - 40} ${edge.y2}, ${edge.x2} ${edge.y2}`
+                      }
+                      className="pc-edge-node"
+                    />
+                  ))}
+                </svg>
+              )}
               {folder.files.map((file, index) => {
                 const at = nodePosition(index, size.cols);
                 return (
                   <button
                     type="button"
-                    className="pc-node"
+                    className={`pc-node${selected === file.path ? " is-selected" : ""}${activeTag ? (file.tags.includes(activeTag) ? " is-hit" : " is-dim") : ""}`}
                     key={file.path}
                     title={file.path}
+                    data-linked={graph.linked.has(file.path) ? "1" : undefined}
                     style={{ left: at.x, top: at.y, width: NODE_W, height: NODE_H }}
-                    onClick={() => onOpenNode(file)}
+                    onClick={() => {
+                      onSelect(file.path);
+                      onOpenNode(file);
+                    }}
                   >
                     {file.label}
                   </button>

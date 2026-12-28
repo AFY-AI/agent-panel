@@ -2,7 +2,7 @@
 // геометрия рамок и узлов, чтение и запись файла раскладки в корне проекта.
 import { api } from "../api";
 
-export type TreeFile = { path: string; name: string; label: string; size: number };
+export type TreeFile = { path: string; name: string; label: string; size: number; tags: string[]; links: string[] };
 export type TreeFolder = { key: string; title: string; files: TreeFile[] };
 export type FramePos = { x: number; y: number };
 export type CanvasLayout = { version: 1; frames: Record<string, FramePos> };
@@ -41,7 +41,15 @@ function isHidden(name: string) {
 
 type TreeResponse = {
   path: string;
-  entries: { name: string; path: string; kind: "file" | "directory" | "link"; size: number; children?: TreeResponse["entries"] }[];
+  entries: {
+    name: string;
+    path: string;
+    kind: "file" | "directory" | "link";
+    size: number;
+    children?: TreeResponse["entries"];
+    tags?: string[];
+    links?: string[];
+  }[];
   truncated: boolean;
   count: number;
 };
@@ -53,7 +61,7 @@ type TreeResponse = {
  */
 export async function loadProjectTree(projectPath: string): Promise<ProjectTree> {
   const started = performance.now();
-  const tree = await api<TreeResponse>(`/tree?path=${encodeURIComponent(projectPath)}&depth=16`);
+  const tree = await api<TreeResponse>(`/tree?path=${encodeURIComponent(projectPath)}&depth=16&meta=1`);
   const buckets = new Map<string, TreeFile[]>();
   const top: { key: string; title: string; path: string }[] = [];
   const loose: TreeFile[] = [];
@@ -67,7 +75,7 @@ export async function loadProjectTree(projectPath: string): Promise<ProjectTree>
         collect(node.children ?? [], key, bucket);
       } else if (node.kind === "file") {
         if (isHidden(node.name) || node.name === LAYOUT_FILE) continue;
-        bucket.push({ path: node.path, name: node.name, label: label(node.name), size: node.size });
+        bucket.push({ path: node.path, name: node.name, label: label(node.name), size: node.size, tags: node.tags ?? [], links: node.links ?? [] });
       }
     }
   };
@@ -82,7 +90,7 @@ export async function loadProjectTree(projectPath: string): Promise<ProjectTree>
       collect(node.children ?? [], node.name, bucket);
     } else if (node.kind === "file") {
       if (isHidden(node.name) || node.name === LAYOUT_FILE) continue;
-      loose.push({ path: node.path, name: node.name, label: label(node.name), size: node.size });
+      loose.push({ path: node.path, name: node.name, label: label(node.name), size: node.size, tags: node.tags ?? [], links: node.links ?? [] });
     }
   }
 

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { DocumentWindow } from "../components/DocumentWindow";
+import { buildGraph, type ProjectGraph } from "../lib/projectGraph";
 import { ProjectCanvas } from "../components/ProjectCanvas";
 import { Button, EmptyState, Notice } from "../components/ui";
 import { IconFolder, IconRefresh } from "../components/icons";
@@ -13,6 +14,7 @@ import {
   type FramePos,
   type ProjectTree,
   type TreeFile,
+  type TreeFolder,
 } from "../lib/projectTree";
 
 const STORE_KEY = "agent-panel-project";
@@ -96,6 +98,62 @@ function FolderPicker(props: { start: string; onPick: (path: string) => void; on
   );
 }
 
+/** Связи выбранного узла: с кем он связан и из какой папки тот документ. */
+function LinksPanel(props: { path: string; folders: TreeFolder[]; graph: ProjectGraph; onClose: () => void }) {
+  const index = new Map<string, { file: TreeFile; frame: number; folder: string }>();
+  props.folders.forEach((folder, frame) => {
+    for (const file of folder.files) index.set(file.path, { file, frame: frame + 1, folder: folder.title });
+  });
+  const self = index.get(props.path);
+  const outgoing = props.graph.outgoing.get(props.path) ?? [];
+  const incoming = props.graph.incoming.get(props.path) ?? [];
+  const row = (edge: { to: string; from: string; cross: boolean }, direction: "out" | "in") => {
+    const target = index.get(direction === "out" ? edge.to : edge.from);
+    if (!target) return null;
+    return (
+      <li key={`${direction}:${target.file.path}`}>
+        <span className="pc-link-frame">{target.frame}</span>
+        <span className="pc-link-name">{target.file.label}</span>
+        <span className="pc-link-folder muted">{target.folder}</span>
+        {edge.cross && <span className="pc-link-cross">другая папка</span>}
+      </li>
+    );
+  };
+  return (
+    <aside className="pc-links" aria-label="Связи документа">
+      <div className="pc-links-head">
+        <div className="pc-links-title">
+          <strong>{self?.file.label ?? props.path}</strong>
+          <span className="muted">
+            папка {self?.frame ?? "—"} · {self?.folder ?? ""}
+          </span>
+        </div>
+        <button className="pc-links-close" onClick={props.onClose} aria-label="Скрыть связи">
+          ×
+        </button>
+      </div>
+      {outgoing.length + incoming.length === 0 ? (
+        <p className="pc-links-empty muted">Явных ссылок в тексте нет.</p>
+      ) : (
+        <>
+          {outgoing.length > 0 && (
+            <>
+              <h3 className="pc-links-sub">Ссылается на</h3>
+              <ul className="pc-links-list">{outgoing.map((edge) => row(edge, "out"))}</ul>
+            </>
+          )}
+          {incoming.length > 0 && (
+            <>
+              <h3 className="pc-links-sub">Ссылаются сюда</h3>
+              <ul className="pc-links-list">{incoming.map((edge) => row(edge, "in"))}</ul>
+            </>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}
+
 export function Project() {
   const [project, setProject] = useState<string | null>(() => localStorage.getItem(STORE_KEY));
   const [tree, setTree] = useState<ProjectTree | null>(null);
@@ -105,6 +163,8 @@ export function Project() {
   const [saved, setSaved] = useState<"idle" | "saving" | "ok" | "fail">("idle");
   const [picking, setPicking] = useState(false);
   const [opened, setOpened] = useState<TreeFile | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
 
   const saveTimer = useRef<number | null>(null);
   const pending = useRef<{ project: string; frames: Record<string, FramePos> } | null>(null);
@@ -179,6 +239,8 @@ export function Project() {
     else setProject(path);
   };
 
+  const graph = useMemo(() => (tree ? buildGraph(tree.folders) : null), [tree]);
+
   const onMove = (key: string, pos: FramePos) => {
     const next = { ...frames, [key]: pos };
     setFrames(next);
@@ -242,9 +304,45 @@ export function Project() {
         <EmptyState title="В папке нет документов" hint="Холст рисует папки верхнего уровня и файлы внутри них." />
       )}
 
-      {tree && tree.folders.length > 0 && (
-        <ProjectCanvas folders={tree.folders} frames={frames} onMove={onMove} onArrange={onArrange} onOpenNode={setOpened}>
-          {opened && <DocumentWindow path={opened.path} onClose={() => setOpened(null)} />}
+      {graph && tree && tree.folders.length > 0 && (
+        <div className="pc-tags" role="group" aria-label="Метки документов">
+          <button className={activeTag === null ? "pc-tag is-on" : "pc-tag"} onClick={() => setActiveTag(null)}>
+            все
+          </button>
+          {graph.tags.map((tag) => (
+            <button
+              key={tag.tag}
+              className={activeTag === tag.tag ? "pc-tag is-on" : "pc-tag"}
+              onClick={() => setActiveTag(activeTag === tag.tag ? null : tag.tag)}
+              title={`${tag.count} документов с меткой ${tag.tag}`}
+            >
+              {tag.tag} <span className="pc-tag-count">{tag.count}</span>
+            </button>
+          ))}
+          {graph.tags.length === 0 && <span className="pc-tags-note muted">в шапках документов меток нет</span>}
+          <span className="spacer" />
+          <span className="pc-tags-count muted">
+            {activeTag
+              ? `${graph.tags.find((t) => t.tag === activeTag)?.count ?? 0} из ${graph.totalNodes}`
+              : `${graph.totalNodes} узлов · ${graph.totalLinks} связей`}
+          </span>
+        </div>
+      )}
+
+      {graph && tree && tree.folders.length > 0 && (
+        <ProjectCanvas
+          folders={tree.folders}
+          frames={frames}
+          onMove={onMove}
+          onArrange={onArrange}
+          onOpenNode={setOpened}
+          graph={graph}
+          selected={selected}
+          activeTag={activeTag}
+          onSelect={setSelected}
+        >
+          {selected && <LinksPanel path={selected} folders={tree.folders} graph={graph} onClose={() => setSelected(null)} />}
+          {opened && <DocumentWindow path={opened.path} tags={opened.tags} onClose={() => setOpened(null)} />}
         </ProjectCanvas>
       )}
 

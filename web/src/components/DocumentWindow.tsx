@@ -9,13 +9,17 @@ import { useIsMobile } from "../useIsMobile";
 // правки на месте, пока окно не закрыли сохранением или выбросом.
 const drafts = new Map<string, string>();
 
+// Шапка файла — это метки и служебные поля, а не текст документа: в чтении её не показываем,
+// в правке показываем целиком, иначе сохранение стёрло бы метки.
+const stripFrontmatter = (text: string) => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+
 const MIN_W = 320;
 const MIN_H = 220;
 
 type Rect = { x: number; y: number; w: number; h: number };
 type FileData = { path: string; content: string; modified: number };
 
-export function DocumentWindow(props: { path: string; onClose: () => void }) {
+export function DocumentWindow(props: { path: string; tags?: string[]; onClose: () => void }) {
   const mobile = useIsMobile();
   const [data, setData] = useState<FileData | null>(null);
   const [text, setText] = useState("");
@@ -178,6 +182,15 @@ export function DocumentWindow(props: { path: string; onClose: () => void }) {
           <span className="dw-path muted" title={props.path}>
             {props.path}
           </span>
+          {props.tags && props.tags.length > 0 && (
+            <span className="dw-tags">
+              {props.tags.map((tag) => (
+                <span className="dw-tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+            </span>
+          )}
         </div>
         <div className="dw-head-actions">
           {dirty && <span className="dw-dot" title="Есть несохранённые правки" />}
@@ -242,7 +255,14 @@ export function DocumentWindow(props: { path: string; onClose: () => void }) {
             }}
           />
         )}
-        {data && mode === "read" && (isMarkdownPath(data.path) ? <article className="dw-read md"><Markdown text={text} /></article> : <pre className="dw-read dw-plain">{text}</pre>)}
+        {data && mode === "read" &&
+          (isMarkdownPath(data.path) ? (
+            <article className="dw-read md">
+              <Markdown text={stripFrontmatter(text)} />
+            </article>
+          ) : (
+            <pre className="dw-read dw-plain">{stripFrontmatter(text)}</pre>
+          ))}
       </div>
 
       {!mobile && <div className="dw-resize" onPointerDown={startResize} title="Потяни, чтобы изменить размер" />}
