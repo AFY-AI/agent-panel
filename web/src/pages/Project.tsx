@@ -15,6 +15,11 @@ import {
 
 const STORE_KEY = "agent-panel-project";
 
+// Кэш на время жизни вкладки браузера: возврат на «Проект» показывает карту сразу,
+// а свежие папки подтягиваются следом. Иначе каждый переход по вкладкам — это снова
+// полсотни запросов к серверу и две секунды ожидания.
+const cache = new Map<string, { tree: ProjectTree; frames: Record<string, FramePos> }>();
+
 type Listing = { root: string; path: string; entries: { name: string; path: string; kind: string }[] };
 
 function basename(path: string) {
@@ -129,6 +134,11 @@ export function Project() {
   );
 
   const load = useCallback(async (path: string) => {
+    const cached = cache.get(path);
+    if (cached) {
+      setTree(cached.tree);
+      setFrames(cached.frames);
+    }
     setLoading(true);
     setError("");
     try {
@@ -136,6 +146,7 @@ export function Project() {
       const layout = await readLayout(path);
       // Сохранённая раскладка главнее; первый заход в папку раскладываем автоматически.
       const nextFrames = layout ? mergePositions(nextTree.folders, layout.frames) : autoArrange(nextTree.folders);
+      cache.set(path, { tree: nextTree, frames: nextFrames });
       setTree(nextTree);
       setFrames(nextFrames);
       if (!layout) {
@@ -168,7 +179,11 @@ export function Project() {
   const onMove = (key: string, pos: FramePos) => {
     const next = { ...frames, [key]: pos };
     setFrames(next);
-    if (project) scheduleSave(project, next);
+    if (project) {
+      const entry = cache.get(project);
+      if (entry) entry.frames = next;
+      scheduleSave(project, next);
+    }
   };
 
   const onArrange = () => {

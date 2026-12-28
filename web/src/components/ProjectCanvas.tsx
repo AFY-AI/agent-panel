@@ -67,10 +67,12 @@ export function ProjectCanvas({ folders, frames, onMove, onArrange }: Props) {
   // Первый показ проекта. На широком экране — сразу по размеру экрана; на телефоне
   // карта из трёх сотен узлов в размер экрана превращается в точку, поэтому там
   // открываем верхний левый угол в читаемом масштабе, а «по размеру экрана» остаётся кнопкой.
-  const fittedFor = useRef<TreeFolder[] | null>(null);
+  // Масштаб выставляется один раз за открытие: обновление дерева на лету не должно
+  // сбрасывать то, куда человек уже уехал.
+  const fittedFor = useRef(false);
   useEffect(() => {
-    if (folders.length === 0 || fittedFor.current === folders) return;
-    fittedFor.current = folders;
+    if (folders.length === 0 || fittedFor.current) return;
+    fittedFor.current = true;
     const viewport = viewportRef.current;
     const box = layoutBounds(foldersRef.current, framesRef.current);
     const narrow = viewport ? viewport.clientWidth < 768 : false;
