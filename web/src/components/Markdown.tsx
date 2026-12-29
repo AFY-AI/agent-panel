@@ -47,21 +47,56 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
-function isTableRow(line: string) {
-  return /^\s*\|.*\|\s*$/.test(line);
-}
+type Align = "left" | "center" | "right" | null;
 
+// Разделитель GFM: | --- | :--: | ---: |, внешние трубы необязательны.
 function isTableDivider(line: string) {
-  return /^\s*\|?[\s:-]*\|[\s|:-]*$/.test(line) && line.includes("-");
+  return /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/.test(line);
 }
 
+// Строка таблицы: с ведущей трубой или минимум с двумя трубами внутри.
+function isTableRow(line: string) {
+  const t = line.trim();
+  if (!t || !t.includes("|") || isTableDivider(t)) return false;
+  if (t.startsWith("|")) return true;
+  return (t.match(/\|/g) ?? []).length >= 2;
+}
+
+// Делит строку по трубам, не экранированным обратной косой: \| остаётся в тексте ячейки.
 function splitRow(line: string) {
-  return line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((cell) => cell.trim());
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const cells: string[] = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "\\" && s[i + 1] === "|") {
+      cur += "|";
+      i++;
+      continue;
+    }
+    if (ch === "|") {
+      cells.push(cur.trim());
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+// Выравнивание колонок из строки-разделителя: :--- влево, :--: по центру, ---: вправо.
+function alignments(line: string): Align[] {
+  return splitRow(line).map((cell) => {
+    const left = cell.startsWith(":");
+    const right = cell.endsWith(":");
+    if (left && right) return "center";
+    if (right) return "right";
+    if (left) return "left";
+    return null;
+  });
 }
 
 export function Markdown({ text }: { text: string }) {
@@ -112,6 +147,7 @@ export function Markdown({ text }: { text: string }) {
 
     if (isTableRow(line) && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
       const head = splitRow(line);
+      const align = alignments(lines[i + 1]);
       i += 2;
       const rows: string[][] = [];
       while (i < lines.length && isTableRow(lines[i])) {
@@ -125,7 +161,9 @@ export function Markdown({ text }: { text: string }) {
             <thead>
               <tr>
                 {head.map((cell, c) => (
-                  <th key={`${id}h${c}`}>{inline(cell, `${id}h${c}`)}</th>
+                  <th key={`${id}h${c}`} style={align[c] ? { textAlign: align[c] as "left" | "center" | "right" } : undefined}>
+                    {inline(cell, `${id}h${c}`)}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -133,7 +171,9 @@ export function Markdown({ text }: { text: string }) {
               {rows.map((row, r) => (
                 <tr key={`${id}r${r}`}>
                   {head.map((_, c) => (
-                    <td key={`${id}r${r}c${c}`}>{inline(row[c] ?? "", `${id}r${r}c${c}`)}</td>
+                    <td key={`${id}r${r}c${c}`} style={align[c] ? { textAlign: align[c] as "left" | "center" | "right" } : undefined}>
+                      {inline(row[c] ?? "", `${id}r${r}c${c}`)}
+                    </td>
                   ))}
                 </tr>
               ))}

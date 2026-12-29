@@ -24,6 +24,8 @@ export function DocumentWindow(props: { path: string; tags?: string[]; onClose: 
   const [data, setData] = useState<FileData | null>(null);
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"read" | "edit">("read");
+  // Предпросмотр в правке: тот же рендер, что в чтении, по текущему тексту без сохранения.
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -209,6 +211,11 @@ export function DocumentWindow(props: { path: string; tags?: string[]; onClose: 
             Правка
           </button>
         </div>
+        {mode === "edit" && data && isMarkdownPath(data.path) && (
+          <button className={`dw-preview${preview ? " on" : ""}`} aria-pressed={preview} onClick={() => setPreview((v) => !v)}>
+            Предпросмотр
+          </button>
+        )}
         <span className="spacer" />
         <span className="dw-state muted">{saved && !dirty ? saved : dirty ? "не сохранено" : ""}</span>
         <Button variant="primary" disabled={!dirty || busy} busy={busy} onClick={() => void save()}>
@@ -237,7 +244,12 @@ export function DocumentWindow(props: { path: string; tags?: string[]; onClose: 
 
       <div className="dw-body">
         {!data && !error && <p className="muted">Читаю файл…</p>}
-        {data && mode === "edit" && (
+        {data && mode === "edit" && preview && isMarkdownPath(data.path) && (
+          <article className="dw-read md dw-preview-body">
+            <Markdown text={stripFrontmatter(text)} />
+          </article>
+        )}
+        {data && mode === "edit" && !preview && (
           <textarea
             className="dw-text"
             spellCheck={false}

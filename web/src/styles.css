@@ -1248,3 +1248,20 @@ button.pc-node:focus-visible { outline: 2px solid var(--focus); outline-offset: 
 }
 .pc-links-close { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 auto; padding: 0; background: transparent; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .pc-links-close:hover { color: var(--text); border-color: var(--line-soft); }
+
+/* ---------- таблицы GFM в просмотрщике документов ---------- */
+.md-table-wrap { margin: 0 0 1em; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.md-table { border-collapse: collapse; font-size: var(--fs-secondary); width: max-content; min-width: 100%; }
+.md-table th, .md-table td { padding: 6px 10px; border: 1px solid var(--line-soft); text-align: left; vertical-align: top; min-width: 6.5em; max-width: 34ch; overflow-wrap: anywhere; }
+.md-table th { background: var(--surface-2); font-weight: 600; }
+.dw-text { white-space: pre; overflow: auto; }
+.dw-preview { padding: 5px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text-muted); font: inherit; font-size: var(--fs-secondary); cursor: pointer; }
+.dw-preview.on { color: var(--text); border-color: var(--accent); background: rgba(29, 155, 240, 0.12); }
+.dw-preview-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* Таблица в окне документа занимает всю ширину окна, текст остаётся в читаемой колонке. */
+.dw-read.md { max-width: none; min-width: 0; }
+.dw-read.md > .md { max-width: none; min-width: 0; }
+.dw-read .md > :not(.md-table-wrap) { max-width: 76ch; }
+.dw-body { min-width: 0; }
+.dw-read { min-width: 0; max-width: 100%; }
+.md-table-wrap { min-width: 0; }
